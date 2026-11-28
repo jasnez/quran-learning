@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import surahs from "@/data/surahs.json";
-import { finishedJuzCount, finishedSurahCount, juzState, pathSteps, type ProgressMap } from "../path";
+import { finishedJuzCount, finishedSurahCount, juzState, pathOverview, pathSteps, type ProgressMap } from "../path";
 
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 const ayahCount = (surah: number) => surahs.find((s) => s.surahNumber === surah)!.ayahCount;
@@ -105,5 +105,20 @@ describe("pathSteps", () => {
     const steps = pathSteps({ map: wholeSurahs(1, 114), lessonsCompleted: 0, lessonsTotal: 5 });
     expect(steps[2]).toMatchObject({ text: "114 završenih", done: true });
     expect(steps[3]).toMatchObject({ text: "30 od 30 džuzeva", done: true });
+  });
+});
+
+describe("pathOverview", () => {
+  it("says what the app holds, with the same steps and links, and nothing marked done", () => {
+    const overview = pathOverview(5);
+    const counted = pathSteps({ map: {}, lessonsCompleted: 0, lessonsTotal: 5 });
+    expect(overview.map((s) => [s.id, s.label, s.href])).toEqual(counted.map((s) => [s.id, s.label, s.href]));
+    expect(overview.map((s) => s.text)).toEqual(["28 harfova", "5 lekcija", "114 sura", "30 džuzeva"]);
+    expect(overview.every((s) => !s.done)).toBe(true);
+  });
+
+  it("uses the right form for the number of lessons", () => {
+    expect(pathOverview(1)[1].text).toBe("1 lekcija");
+    expect(pathOverview(3)[1].text).toBe("3 lekcije");
   });
 });

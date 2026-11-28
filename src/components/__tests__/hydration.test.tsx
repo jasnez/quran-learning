@@ -20,7 +20,10 @@ import { SurahListItem } from "../surahs/SurahListItem";
 import { JuzListCard } from "../surahs/JuzListCard";
 import { BookmarksContent } from "../bookmarks/BookmarksContent";
 import { ProgressContent } from "../progress/ProgressContent";
-import { ContinueLearningSection } from "../home/ContinueLearningSection";
+import { ContinueCard } from "../home/ContinueCard";
+import { HomeGreeting } from "../home/HomeGreeting";
+import { ShortSurahsSection } from "../home/ShortSurahsSection";
+import { MyPath } from "../progress/MyPath";
 import { DailyDuaSection } from "../home/DailyDuaSection";
 import { TajwidLessonCard } from "../tajwid/TajwidLessonCard";
 import { LessonProgressTracker } from "../tajwid/LessonProgressTracker";
@@ -99,8 +102,16 @@ describe("hydration with data from localStorage (P1-6)", () => {
     expect(await collectHydrationErrors(<ProgressContent surahs={surahs} />, CLIENT)).toEqual([]);
   });
 
-  it("ContinueLearningSection (home)", async () => {
-    expect(await collectHydrationErrors(<ContinueLearningSection />, CLIENT)).toEqual([]);
+  it("home: greeting, Nastavi, Tvoj put and the short surahs", async () => {
+    expect(await collectHydrationErrors(<HomeGreeting />, CLIENT)).toEqual([]);
+    resetStores();
+    expect(await collectHydrationErrors(<ContinueCard />, CLIENT)).toEqual([]);
+    resetStores();
+    expect(
+      await collectHydrationErrors(<MyPath lessonSlugs={[tajwidLesson.slug]} />, CLIENT),
+    ).toEqual([]);
+    resetStores();
+    expect(await collectHydrationErrors(<ShortSurahsSection allSurahs={surahs} />, CLIENT)).toEqual([]);
   });
 
   it("TajwidLessonCard and LessonProgressTracker (lesson status)", async () => {

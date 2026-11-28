@@ -33,9 +33,7 @@ const ALLOWED: Record<string, string> = {
 };
 
 const LEGACY = [
-  "app/page.tsx",
   "components/bookmarks/BookmarksContent.tsx",
-  "components/home/FeaturedSurahsSection.tsx",
   "components/learn/LearnModeContent.tsx",
   "components/progress/ProgressContent.tsx",
   "components/surahs/SurahListItem.tsx",

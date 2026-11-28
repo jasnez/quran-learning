@@ -17,6 +17,7 @@ export type PluralForms = Readonly<{ one: string; few: string; other: string }>;
 
 export const AYAH_FORMS: PluralForms = { one: "ajet", few: "ajeta", other: "ajeta" };
 export const SURAH_FORMS: PluralForms = { one: "sura", few: "sure", other: "sura" };
+export const LESSON_FORMS: PluralForms = { one: "lekcija", few: "lekcije", other: "lekcija" };
 /** After a count of surahs: "1 završena", "4 završene", "5 završenih". */
 export const FINISHED_FORMS: PluralForms = { one: "završena", few: "završene", other: "završenih" };
 

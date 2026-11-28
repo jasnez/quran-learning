@@ -5,7 +5,7 @@
  */
 import surahsData from "@/data/surahs.json";
 import { getAllJuz, getJuzByNumber } from "@/lib/data/juzUtils";
-import { FINISHED_FORMS, formatCount } from "@/lib/format";
+import { FINISHED_FORMS, LESSON_FORMS, SURAH_FORMS, formatCount } from "@/lib/format";
 import { ayahsDone, type AyahSets } from "./ayahsDone";
 
 /** The progress store's `surahProgressMap`, or any map of the same shape. */
@@ -64,33 +64,44 @@ export type PathStep = {
   done: boolean;
 };
 
+/** The four steps, in order: what each is called and where it leads. */
+const STEPS: readonly Pick<PathStep, "id" | "label" | "href">[] = [
+  { id: "harfovi", label: "Harfovi", href: "/harfovi" },
+  { id: "tajwid", label: "Tedžvid", href: "/tajwid" },
+  { id: "sure", label: "Sure", href: "/progress" },
+  { id: "hatma", label: "Hatma", href: "/surahs?view=juz" },
+];
+
+function steps(fill: Record<PathStep["id"], Pick<PathStep, "text" | "done">>): PathStep[] {
+  return STEPS.map((step) => ({ ...step, ...fill[step.id] }));
+}
+
+/** The steps with what was done so far. */
 export function pathSteps(input: { map: ProgressMap; lessonsCompleted: number; lessonsTotal: number }): PathStep[] {
   const { map, lessonsCompleted, lessonsTotal } = input;
   const surahs = finishedSurahCount(map);
   const juz = finishedJuzCount(map);
-  return [
+  return steps({
     // The app stores nothing about harfovi, so the step is never finished (owner's answer O2).
-    { id: "harfovi", label: "Harfovi", href: "/harfovi", text: `${HARF_COUNT} harfova`, done: false },
-    {
-      id: "tajwid",
-      label: "Tedžvid",
-      href: "/tajwid",
+    harfovi: { text: `${HARF_COUNT} harfova`, done: false },
+    tajwid: {
       text: `${lessonsCompleted} od ${lessonsTotal} lekcija`,
       done: lessonsTotal > 0 && lessonsCompleted >= lessonsTotal,
     },
-    {
-      id: "sure",
-      label: "Sure",
-      href: "/progress",
-      text: formatCount(surahs, FINISHED_FORMS),
-      done: surahs === AYAH_COUNTS.size,
-    },
-    {
-      id: "hatma",
-      label: "Hatma",
-      href: "/surahs?view=juz",
-      text: `${juz} od ${JUZ_COUNT} džuzeva`,
-      done: juz === JUZ_COUNT,
-    },
-  ];
+    sure: { text: formatCount(surahs, FINISHED_FORMS), done: surahs === AYAH_COUNTS.size },
+    hatma: { text: `${juz} od ${JUZ_COUNT} džuzeva`, done: juz === JUZ_COUNT },
+  });
+}
+
+/**
+ * The steps before anything was done (a first visit, D6): what the app holds, without counts of
+ * the visitor's own. "0 od 30" would read as a score to someone who has not started.
+ */
+export function pathOverview(lessonsTotal: number): PathStep[] {
+  return steps({
+    harfovi: { text: `${HARF_COUNT} harfova`, done: false },
+    tajwid: { text: formatCount(lessonsTotal, LESSON_FORMS), done: false },
+    sure: { text: formatCount(AYAH_COUNTS.size, SURAH_FORMS), done: false },
+    hatma: { text: `${JUZ_COUNT} džuzeva`, done: false },
+  });
 }

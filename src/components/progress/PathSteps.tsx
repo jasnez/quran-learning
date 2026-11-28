@@ -26,7 +26,8 @@ export function PathSteps({ steps }: { steps: PathStep[] }) {
               {step.done ? <Check className="h-4 w-4" strokeWidth={2.5} /> : index + 1}
             </span>
             <span>{step.label}</span>{" "}
-            <span className="font-normal leading-tight text-ink-muted">{step.text}</span>
+            {/* Two lines of room: the list keeps its height when the words change after hydration. */}
+            <span className="min-h-[2.5em] font-normal leading-tight text-ink-muted">{step.text}</span>
           </Link>
         </li>
       ))}
