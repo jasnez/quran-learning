@@ -102,6 +102,8 @@ const PAIRS: [string, string, number][] = [
   ["on-accent", "accent", AA_TEXT],
   ["on-accent", "accent-hover", AA_TEXT],
   ["on-accent", "danger", AA_TEXT],
+  // The check in a finished step of "Tvoj put" (PathSteps): an icon on a gold disc.
+  ["paper", "gold", NON_TEXT],
   ...["line-strong", "gold"].flatMap((fg): [string, string, number][] => [
     [fg, "paper", NON_TEXT],
     [fg, "surface", NON_TEXT],
