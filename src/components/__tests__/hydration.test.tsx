@@ -28,6 +28,7 @@ import { DailyDuaSection } from "../home/DailyDuaSection";
 import { TajwidLessonCard } from "../tajwid/TajwidLessonCard";
 import { LessonProgressTracker } from "../tajwid/LessonProgressTracker";
 import { LearnModeContent } from "../learn/LearnModeContent";
+import { LearnOverview } from "../learn/LearnOverview";
 
 const surahs = surahsData as SurahSummary[];
 const fatihaSurah = fatiha.surah as SurahSummary;
@@ -112,6 +113,11 @@ describe("hydration with data from localStorage (P1-6)", () => {
     ).toEqual([]);
     resetStores();
     expect(await collectHydrationErrors(<ShortSurahsSection allSurahs={surahs} />, CLIENT)).toEqual([]);
+  });
+
+  it("LearnOverview (/learn: Nastavi and the lesson count)", async () => {
+    const ui = <LearnOverview shortSurahs={surahs.slice(0, 2)} lessonSlugs={[tajwidLesson.slug]} />;
+    expect(await collectHydrationErrors(ui, CLIENT)).toEqual([]);
   });
 
   it("TajwidLessonCard and LessonProgressTracker (lesson status)", async () => {

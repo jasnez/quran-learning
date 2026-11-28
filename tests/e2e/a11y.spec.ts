@@ -26,6 +26,7 @@ const ROUTES = [
   "/surah/1",
   "/surah/36",
   "/juz/30",
+  "/learn",
   "/learn/36",
   "/learn/1",
   "/bookmarks",
