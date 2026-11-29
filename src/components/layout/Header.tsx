@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { useParams, usePathname, useSelectedLayoutSegment } from "next/navigation";
+import { useParams, useSelectedLayoutSegment } from "next/navigation";
 import {
   ChevronLeft,
   Play,
@@ -15,17 +15,24 @@ import { usePlayerStore } from "@/store/playerStore";
 import { useSettingsOpen } from "@/contexts/SettingsOpenContext";
 import { useStickyHeader } from "./useStickyHeader";
 import { SITE_NAME } from "@/lib/site";
-import { CATEGORY_LABELS, CATEGORY_ORDER } from "@/lib/duas/categories";
 import { useReaderPositionStore } from "@/store/readerPositionStore";
 import { readerContext } from "./readerContext";
+import { navSection, type NavSection } from "./navSections";
 
 const BRAND_COLOR = "text-ink";
 const LINK_HOVER = "hover:text-accent-text";
 const ICON_BTN =
   "flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full p-2 text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink sm:min-h-[36px] sm:min-w-[36px]";
-const TEXT_LINK =
-  "hidden text-sm font-medium text-ink-muted transition-colors sm:inline-flex sm:py-2 sm:px-1 " +
-  LINK_HOVER;
+const TEXT_LINK = "hidden text-sm font-medium transition-colors sm:inline-flex sm:py-2 sm:px-1";
+const TEXT_LINK_CURRENT = "text-accent-text";
+const TEXT_LINK_IDLE = "text-ink-muted " + LINK_HOVER;
+
+/** The places of the app, as plain links (Phase 4, D7): what they hold is on their own pages. */
+const PLACES: readonly { href: string; label: string; section: NavSection }[] = [
+  { href: "/surahs", label: "Sure", section: "surahs" },
+  { href: "/learn", label: "Učenje", section: "learn" },
+  { href: "/duas", label: "Dove", section: "duas" },
+];
 const SEPARATOR =
   "hidden h-5 w-px shrink-0 bg-line sm:block";
 
@@ -39,6 +46,8 @@ export function Header() {
   // On a reading screen the header says where you are instead of the brand (no second bar).
   // The learning screen keeps its own header until it is rebuilt (PR 4.2).
   const context = readerContext(segment, params);
+  const section = navSection(segment);
+  const textLink = (current: boolean) => `${TEXT_LINK} ${current ? TEXT_LINK_CURRENT : TEXT_LINK_IDLE}`;
   const reader = context?.kind === "learn" ? null : context;
   const activeAudioSrc = usePlayerStore((s) => s.activeAudioSrc);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
@@ -118,12 +127,21 @@ export function Header() {
           )}
 
           <div className="hidden items-center gap-5 sm:flex">
-            <Link href="/surahs" className={TEXT_LINK}>
-              Sure
-            </Link>
-            <LearnMenu />
-            <DuasMenu />
-            <Link href="/progress" className={TEXT_LINK}>
+            {PLACES.map((place) => (
+              <Link
+                key={place.href}
+                href={place.href}
+                className={textLink(section === place.section)}
+                aria-current={section === place.section ? "page" : undefined}
+              >
+                {place.label}
+              </Link>
+            ))}
+            <Link
+              href="/progress"
+              className={textLink(segment === "progress")}
+              aria-current={segment === "progress" ? "page" : undefined}
+            >
               Napredak
             </Link>
           </div>
@@ -172,121 +190,3 @@ function ReaderCount({ total }: { total: number }) {
     </span>
   );
 }
-
-const LEARN_LINKS = [
-  { href: "/tajwid", label: "Tedžvid lekcije" },
-  { href: "/names", label: "Allahova lijepa imena" },
-  { href: "/harfovi", label: "Harfovi i izgovor" },
-];
-
-const DUA_LINKS = [
-  { href: "/duas", label: "Sve dove" },
-  ...CATEGORY_ORDER.map((cat) => ({ href: `/duas/${cat}`, label: CATEGORY_LABELS[cat] })),
-];
-
-function LearnMenu() {
-  const pathname = usePathname();
-  const isActive = pathname?.startsWith("/tajwid") || pathname?.startsWith("/names");
-  return (
-    <NavDisclosure
-      label="Učenje"
-      buttonLabel="Učenje: tedžvid, harfovi i Allahova imena"
-      isActive={!!isActive}
-      links={LEARN_LINKS}
-    />
-  );
-}
-
-function DuasMenu() {
-  const pathname = usePathname();
-  return (
-    <NavDisclosure
-      label="Kur'anske dove"
-      buttonLabel="Kur'anske dove – kategorije"
-      isActive={!!pathname?.startsWith("/duas")}
-      links={DUA_LINKS}
-    />
-  );
-}
-
-/**
- * Site navigation, so a disclosure: a button with aria-expanded and a list of links that stay
- * in the Tab order. Not role="menu", which promises arrow-key navigation (QA section 5).
- * Escape closes it and returns focus to the button; tabbing out of it or clicking elsewhere
- * closes it.
- */
-function NavDisclosure({
-  label,
-  buttonLabel,
-  isActive,
-  links,
-}: {
-  label: string;
-  buttonLabel: string;
-  isActive: boolean;
-  links: { href: string; label: string }[];
-}) {
-  const [open, setOpen] = React.useState(false);
-  const ref = React.useRef<HTMLDivElement>(null);
-  const buttonRef = React.useRef<HTMLButtonElement>(null);
-  const listId = React.useId();
-
-  React.useEffect(() => {
-    if (!open) return;
-    const onDocClick = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onEsc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (ref.current?.contains(document.activeElement)) buttonRef.current?.focus();
-      setOpen(false);
-    };
-    document.addEventListener("click", onDocClick, true);
-    document.addEventListener("keydown", onEsc);
-    return () => {
-      document.removeEventListener("click", onDocClick, true);
-      document.removeEventListener("keydown", onEsc);
-    };
-  }, [open]);
-
-  const onBlur = (e: React.FocusEvent<HTMLDivElement>) => {
-    const next = e.relatedTarget as Node | null;
-    if (next && !e.currentTarget.contains(next)) setOpen(false);
-  };
-
-  return (
-    <div className="relative" ref={ref} onBlur={onBlur}>
-      <button
-        ref={buttonRef}
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        aria-controls={open ? listId : undefined}
-        aria-label={buttonLabel}
-        className={`text-sm font-medium sm:py-2 sm:px-1 ${isActive ? "text-accent-text" : "text-ink-muted " + LINK_HOVER}`}
-      >
-        {label}
-      </button>
-      {open && (
-        <ul
-          id={listId}
-          aria-label={label}
-          className="absolute left-0 top-full mt-1 min-w-[200px] rounded-xl border border-line bg-surface py-1 shadow-lg"
-        >
-          {links.map((link) => (
-            <li key={link.href}>
-              <Link
-                href={link.href}
-                className="flex items-center justify-between px-3 py-2 text-ink hover:bg-surface-sunken"
-                onClick={() => setOpen(false)}
-              >
-                {link.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-

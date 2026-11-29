@@ -13,36 +13,45 @@ import {
   Bookmark,
   Settings,
   BarChart3,
-  Sparkles,
-  Palette,
-  Languages,
+  type LucideIcon,
 } from "lucide-react";
 import { useSettingsOpen } from "@/contexts/SettingsOpenContext";
+import { navSection, type NavSection } from "./navSections";
 
-const tabBase =
-  "flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium transition-colors";
-const tabActive = "text-accent-text";
-const tabInactive =
-  "text-ink-muted hover:text-ink";
+const TAB =
+  "relative flex flex-1 flex-col items-center justify-center gap-0.5 text-xs font-semibold leading-tight transition-colors duration-press ease-standard focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-text";
+const TAB_CURRENT = "text-accent-text";
+const TAB_IDLE = "text-ink-muted hover:text-ink";
 
-const SURAH_SEGMENTS = new Set(["surahs", "surah", "juz"]);
-const MORE_SEGMENTS = new Set(["search", "bookmarks", "progress", "names", "tajwid", "harfovi"]);
+/** The four places that are one tap away; the fifth tab, "Više", is a list. */
+const TABS: readonly { href: string; label: string; section: NavSection; icon: LucideIcon }[] = [
+  { href: "/", label: "Početna", section: "home", icon: Home },
+  { href: "/surahs", label: "Sure", section: "surahs", icon: BookOpen },
+  // Always the overview: a tab that lands somewhere else each time is hard to learn.
+  { href: "/learn", label: "Učenje", section: "learn", icon: GraduationCap },
+  { href: "/duas", label: "Dove", section: "duas", icon: HandHelping },
+];
+
+/** The current tab by shape, not only by color: a short bar on the top edge. */
+function CurrentBar() {
+  return (
+    <span
+      data-current-bar
+      aria-hidden="true"
+      className="absolute left-[30%] right-[30%] top-0 h-[3px] rounded-b-[3px] bg-accent-text"
+    />
+  );
+}
 
 export function MobileNav() {
-  // The route tree, not the URL: the static 404.html is served for unknown URLs, so the URL
-  // would mark a tab the server HTML does not mark (see Header). Null on the home page.
-  const segment = useSelectedLayoutSegment();
-  const isHome = segment === null;
-  const isSurahs = segment !== null && SURAH_SEGMENTS.has(segment);
-  const isLearn = segment === "learn";
-  const isDuas = segment === "duas";
+  // The route tree, not the URL (see navSections). Null on the home page.
+  const section = navSection(useSelectedLayoutSegment());
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const moreListId = useId();
   const { open: openSettings } = useSettingsOpen();
-
-  const isMoreActive = segment !== null && MORE_SEGMENTS.has(segment);
+  const isMoreCurrent = section === "more";
 
   // "Više" is a disclosure of links, not role="menu" (QA section 5): Escape closes it and
   // returns focus to the button; tabbing out or clicking elsewhere closes it.
@@ -71,38 +80,21 @@ export function MobileNav() {
       aria-label="Mobilna navigacija"
       className="fixed bottom-0 left-0 right-0 z-bars flex h-[var(--bar-nav)] items-stretch border-t border-line bg-surface/95 backdrop-blur md:hidden"
     >
-      <Link
-        href="/"
-        className={`flex-1 ${tabBase} ${isHome ? tabActive : tabInactive}`}
-        aria-current={isHome ? "page" : undefined}
-      >
-        <Home className="h-5 w-5" strokeWidth={isHome ? 2.25 : 1.75} aria-hidden />
-        <span>Početna</span>
-      </Link>
-      <Link
-        href="/surahs"
-        className={`flex-1 ${tabBase} ${isSurahs ? tabActive : tabInactive}`}
-        aria-current={isSurahs ? "page" : undefined}
-      >
-        <BookOpen className="h-5 w-5" strokeWidth={isSurahs ? 2.25 : 1.75} aria-hidden />
-        <span>Sure</span>
-      </Link>
-      <Link
-        href="/learn/1"
-        className={`flex-1 ${tabBase} ${isLearn ? tabActive : tabInactive}`}
-        aria-current={isLearn ? "page" : undefined}
-      >
-        <GraduationCap className="h-5 w-5" strokeWidth={isLearn ? 2.25 : 1.75} aria-hidden />
-        <span>Učenje</span>
-      </Link>
-      <Link
-        href="/duas"
-        className={`flex-1 ${tabBase} ${isDuas ? tabActive : tabInactive}`}
-        aria-current={isDuas ? "page" : undefined}
-      >
-        <HandHelping className="h-5 w-5" strokeWidth={isDuas ? 2.25 : 1.75} aria-hidden />
-        <span>Dove</span>
-      </Link>
+      {TABS.map(({ href, label, section: tabSection, icon: Icon }) => {
+        const current = section === tabSection;
+        return (
+          <Link
+            key={href}
+            href={href}
+            className={`${TAB} ${current ? TAB_CURRENT : TAB_IDLE}`}
+            aria-current={current ? "page" : undefined}
+          >
+            {current && <CurrentBar />}
+            <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden />
+            <span>{label}</span>
+          </Link>
+        );
+      })}
       <div
         className="relative flex flex-1 flex-col"
         ref={moreRef}
@@ -118,10 +110,11 @@ export function MobileNav() {
           aria-expanded={moreOpen}
           aria-controls={moreOpen ? moreListId : undefined}
           aria-label="Više opcija"
-          aria-current={isMoreActive ? "page" : undefined}
-          className={`flex-1 ${tabBase} ${moreOpen || isMoreActive ? tabActive : tabInactive}`}
+          aria-current={isMoreCurrent ? "page" : undefined}
+          className={`${TAB} ${moreOpen || isMoreCurrent ? TAB_CURRENT : TAB_IDLE}`}
         >
-          <MoreHorizontal className="h-5 w-5" strokeWidth={moreOpen || isMoreActive ? 2.25 : 1.75} aria-hidden />
+          {isMoreCurrent && <CurrentBar />}
+          <MoreHorizontal className="h-6 w-6" strokeWidth={1.75} aria-hidden />
           <span>Više</span>
         </button>
         {moreOpen && (
@@ -166,28 +159,6 @@ export function MobileNav() {
                 <span>Postavke</span>
               </button>
             </li>
-            <li className="my-1 h-px bg-line" aria-hidden />
-            <MoreLink
-              href="/names"
-              icon={<Sparkles className="h-4 w-4" />}
-              onClick={() => setMoreOpen(false)}
-            >
-              Allahova lijepa imena
-            </MoreLink>
-            <MoreLink
-              href="/tajwid"
-              icon={<Palette className="h-4 w-4" />}
-              onClick={() => setMoreOpen(false)}
-            >
-              Tedžvid lekcije
-            </MoreLink>
-            <MoreLink
-              href="/harfovi"
-              icon={<Languages className="h-4 w-4" />}
-              onClick={() => setMoreOpen(false)}
-            >
-              Harfovi i izgovor
-            </MoreLink>
           </ul>
         )}
       </div>
