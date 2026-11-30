@@ -30,6 +30,7 @@ describe("layout tokens", () => {
     ["--bar-header", "3rem"],
     ["--bar-nav", "3.5rem"],
     ["--bar-player", "4rem"],
+    ["--bar-learn", "6.5rem"],
     ["--z-sticky", "10"],
     ["--z-float", "30"],
     ["--z-bars", "40"],
@@ -47,7 +48,13 @@ describe("layout tokens", () => {
   it("counts the tab bar only under 48rem and the player only while it is in the page", () => {
     expect(values("--bar-nav-now")).toEqual(["0px", "var(--bar-nav)"]);
     expect(CSS).toMatch(/@media \(width < 48rem\)\s*\{\s*:root\s*\{[^}]*--bar-nav-now:\s*var\(--bar-nav\)/);
-    expect(values("--bar-player-now")).toEqual(["0px", "var(--bar-player)", "var(--bar-player)"]);
+    expect(values("--bar-player-now")).toEqual([
+      "0px",
+      "var(--bar-player)",
+      "var(--bar-player)",
+      "var(--bar-learn)",
+      "var(--bar-learn)",
+    ]);
     expect(CSS).toMatch(/:root:has\(\[data-audio-player\]\)\s*\{[^}]*--bar-player-now:\s*var\(--bar-player\)/);
   });
 
@@ -62,6 +69,17 @@ describe("layout tokens", () => {
   // drop the whole rule.
   it("counts the player from the root's attribute too, for browsers without :has()", () => {
     expect(CSS).toMatch(/(?:^|\})\s*:root\[data-has-audio\]\s*\{\s*--bar-player-now:\s*var\(--bar-player\);\s*\}/);
+  });
+
+  // On the learning screen the learn bar takes the player bar's place (D8). Its rules come after
+  // the player's, so the taller bar counts also while audio is loaded.
+  it("counts the learn bar in place of the player bar, with and without :has()", () => {
+    const has = CSS.indexOf(":root:has([data-learn-bar])");
+    const attr = CSS.indexOf(":root[data-has-learn-bar]");
+    expect(has).toBeGreaterThan(CSS.indexOf(":root[data-has-audio]"));
+    expect(attr).toBeGreaterThan(CSS.indexOf(":root[data-has-audio]"));
+    expect(CSS).toMatch(/:root:has\(\[data-learn-bar\]\)\s*\{\s*--bar-player-now:\s*var\(--bar-learn\);\s*\}/);
+    expect(CSS).toMatch(/:root\[data-has-learn-bar\]\s*\{\s*--bar-player-now:\s*var\(--bar-learn\);\s*\}/);
   });
 
   it("keeps scrolled-to and focused elements clear of the bottom bars with one rule", () => {

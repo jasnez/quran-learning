@@ -43,12 +43,11 @@ export function Header() {
   // does not have and break hydration (React #418).
   const segment = useSelectedLayoutSegment();
   const params = useParams();
-  // On a reading screen the header says where you are instead of the brand (no second bar).
-  // The learning screen keeps its own header until it is rebuilt (PR 4.2).
-  const context = readerContext(segment, params);
+  // On a reading or learning screen the header says where you are instead of the brand (no
+  // second bar): the surah, the ayah on screen or being learned, and the way back.
+  const reader = readerContext(segment, params);
   const section = navSection(segment);
   const textLink = (current: boolean) => `${TEXT_LINK} ${current ? TEXT_LINK_CURRENT : TEXT_LINK_IDLE}`;
-  const reader = context?.kind === "learn" ? null : context;
   const activeAudioSrc = usePlayerStore((s) => s.activeAudioSrc);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const resume = usePlayerStore((s) => s.resume);

@@ -1,12 +1,12 @@
 /**
  * @vitest-environment jsdom
  *
- * Learn mode options (below bookmark/play): distinct visual state when
- * option is enabled vs disabled for better UX.
+ * Learn mode options (in the learn bar): a distinct look when an option is on, and the state in
+ * aria-pressed or, for repeat, in the button's name.
  */
 import "@testing-library/jest-dom/vitest";
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, within, cleanup } from "@testing-library/react";
 import { LearnModeContent } from "../LearnModeContent";
 import type { SurahSummary, Ayah } from "@/types/quran";
 import { usePlayerStore } from "@/store/playerStore";
@@ -128,79 +128,69 @@ beforeEach(() => {
   );
 });
 
-/** Option buttons live in the learn footer. When multiple trees (StrictMode), pick the button with the expected state so tests are stable. */
-function getOptionButton(
-  name: string | RegExp,
-  expectedActive?: boolean
-): HTMLElement {
-  const regions = screen.getAllByTestId("learn-options");
-  for (const r of regions) {
-    const buttons = within(r).queryAllByRole("button", { name });
-    for (const b of buttons) {
-      if (
-        expectedActive === undefined ||
-        b.getAttribute("data-active") === String(expectedActive)
-      )
-        return b;
-    }
-  }
-  throw new Error(
-    `No option button matching ${String(name)} with data-active=${expectedActive ?? "any"}`
-  );
+afterEach(cleanup);
+
+/** The options are in the learn bar: three chips and the repeat button. */
+function getOptionButton(name: string | RegExp): HTMLElement {
+  const bar = screen.getByRole("region", { name: "Kontrole učenja" });
+  return within(bar).getByRole("button", { name });
 }
 
+const SELECTED = ["border-accent-text", "bg-accent-wash", "text-accent-text"];
+
 describe("Learn mode options visual state (enabled vs disabled)", () => {
-  it("Transkripcija button has data-active and distinct styling when on", () => {
+  it("Transkripcija chip is pressed and has the selected style when on", () => {
     settingsState.showTransliteration = true;
     render(<LearnModeContent surah={mockSurah} ayahs={mockAyahs} />);
-    const btn = getOptionButton(/transkripcij/i, true);
-    expect(btn).toHaveAttribute("data-active", "true");
-    expect(btn.className).toMatch(/bg-accent-wash|ring/);
+    const btn = getOptionButton("Transkripcija");
+    expect(btn).toHaveAttribute("aria-pressed", "true");
+    expect(btn).toHaveClass(...SELECTED);
   });
 
-  it("Transkripcija button has data-active and muted styling when off", () => {
+  it("Transkripcija chip is not pressed and muted when off", () => {
     settingsState.showTransliteration = false;
     render(<LearnModeContent surah={mockSurah} ayahs={mockAyahs} />);
-    const btn = getOptionButton(/transkripcij/i, false);
-    expect(btn).toHaveAttribute("data-active", "false");
-    expect(btn.className).toMatch(/text-ink-muted/);
+    const btn = getOptionButton("Transkripcija");
+    expect(btn).toHaveAttribute("aria-pressed", "false");
+    expect(btn).toHaveClass("text-ink-muted");
+    expect(btn).not.toHaveClass("bg-accent-wash");
   });
 
-  it("Prijevod button has data-active and distinct styling when on", () => {
+  it("Prijevod chip is pressed and has the selected style when on", () => {
     settingsState.showTranslation = true;
     render(<LearnModeContent surah={mockSurah} ayahs={mockAyahs} />);
-    const btn = getOptionButton(/prijevod/i, true);
-    expect(btn).toHaveAttribute("data-active", "true");
-    expect(btn.className).toMatch(/bg-accent-wash|ring/);
+    const btn = getOptionButton("Prijevod");
+    expect(btn).toHaveAttribute("aria-pressed", "true");
+    expect(btn).toHaveClass(...SELECTED);
   });
 
-  it("Prijevod button has data-active and muted styling when off", () => {
+  it("Prijevod chip is not pressed and muted when off", () => {
     settingsState.showTranslation = false;
     render(<LearnModeContent surah={mockSurah} ayahs={mockAyahs} />);
-    const btn = getOptionButton(/prijevod/i, false);
-    expect(btn).toHaveAttribute("data-active", "false");
-    expect(btn.className).toMatch(/text-ink-muted/);
+    const btn = getOptionButton("Prijevod");
+    expect(btn).toHaveAttribute("aria-pressed", "false");
+    expect(btn).toHaveClass("text-ink-muted");
   });
 
-  it("Ponavljanje button has data-active and muted styling when repeat is off", () => {
+  it("the repeat button says its state in its name and is muted when repeat is off", () => {
     settingsState.repeatMode = "off";
     render(<LearnModeContent surah={mockSurah} ayahs={mockAyahs} />);
-    const btn = getOptionButton("Ponavljanje: isključeno", false);
+    const btn = getOptionButton("Ponavljanje: isključeno");
     expect(btn).not.toHaveAttribute("aria-pressed");
-    expect(btn).toHaveAttribute("data-active", "false");
-    expect(btn.className).toMatch(/text-ink-muted/);
+    expect(btn).toHaveClass("text-ink-muted");
   });
 
-  it("Ponavljanje uses same OptionToggle as other options (active state when repeatMode !== 'off')", () => {
+  it("the repeat button is in the accent color when repeat is on", () => {
     settingsState.repeatMode = "surah";
     render(<LearnModeContent surah={mockSurah} ayahs={mockAyahs} />);
-    const btn = getOptionButton("Ponavljanje: sura", true);
+    const btn = getOptionButton("Ponavljanje: sura");
     expect(btn).not.toHaveAttribute("aria-pressed");
-    expect(btn.className).toMatch(/bg-accent-wash|ring/);
+    expect(btn).toHaveClass("text-accent-text");
+    expect(btn).not.toHaveClass("text-ink-muted");
   });
 
   // A toggle has a fixed name plus aria-pressed, or a name that carries its state: never both.
-  it("fixed-name toggles use aria-pressed and no aria-label; repeat has neither", () => {
+  it("fixed-name chips use aria-pressed and no aria-label; repeat has a stateful name and no aria-pressed", () => {
     settingsState.showTranslation = true;
     render(<LearnModeContent surah={mockSurah} ayahs={mockAyahs} />);
     const prijevod = getOptionButton("Prijevod");
@@ -208,27 +198,27 @@ describe("Learn mode options visual state (enabled vs disabled)", () => {
     expect(prijevod).not.toHaveAttribute("aria-label");
     expect(getOptionButton("Transkripcija")).toHaveAttribute("aria-pressed");
     expect(getOptionButton("Riječ po riječ")).toHaveAttribute("aria-pressed");
-    expect(getOptionButton("Ponavljanje: isključeno")).not.toHaveAttribute("aria-label");
+    expect(getOptionButton("Ponavljanje: isključeno")).not.toHaveAttribute("aria-pressed");
   });
 
-  it("Riječ po riječ button has data-active and distinct styling when on", () => {
+  it("Riječ po riječ chip is pressed and has the selected style when on", () => {
     vi.mocked(usePlayerStore).mockImplementation((sel) =>
       sel({ ...defaultPlayerState, wordByWordMode: true } as unknown as PlayerState)
     );
     render(<LearnModeContent surah={mockSurah} ayahs={mockAyahs} />);
-    const btn = getOptionButton(/riječ po riječ|isključi riječ/i, true);
-    expect(btn).toHaveAttribute("data-active", "true");
-    expect(btn.className).toMatch(/bg-accent-wash|ring/);
+    const btn = getOptionButton("Riječ po riječ");
+    expect(btn).toHaveAttribute("aria-pressed", "true");
+    expect(btn).toHaveClass(...SELECTED);
   });
 
-  it("Riječ po riječ button has data-active and muted styling when off", () => {
+  it("Riječ po riječ chip is not pressed and muted when off", () => {
     vi.mocked(usePlayerStore).mockImplementation((sel) =>
       sel({ ...defaultPlayerState, wordByWordMode: false } as unknown as PlayerState)
     );
     render(<LearnModeContent surah={mockSurah} ayahs={mockAyahs} />);
-    const btn = getOptionButton(/uključi riječ|riječ po riječ/i, false);
-    expect(btn).toHaveAttribute("data-active", "false");
-    expect(btn.className).toMatch(/text-ink-muted/);
+    const btn = getOptionButton("Riječ po riječ");
+    expect(btn).toHaveAttribute("aria-pressed", "false");
+    expect(btn).toHaveClass("text-ink-muted");
   });
 
   // The word-meaning toggle was removed (QA P1-2): there is no Bosnian word-gloss source.

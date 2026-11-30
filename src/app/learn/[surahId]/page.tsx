@@ -67,7 +67,9 @@ export default async function LearnPage({ params }: PageProps) {
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-4xl px-4 py-6 flex flex-col">
+    // One ayah, centered in what is left between the header and the learn bar (the shell's own
+    // padding is 4.5rem); a long ayah grows downwards and the page scrolls.
+    <div className="mx-auto flex min-h-[calc(100dvh-var(--bar-header)-var(--bars-bottom)-4.5rem)] max-w-[42rem] flex-col justify-center">
       <LearnModeContent surah={surah} ayahs={ayahs} prevSurah={prevSurah} nextSurah={nextSurah} />
     </div>
   );

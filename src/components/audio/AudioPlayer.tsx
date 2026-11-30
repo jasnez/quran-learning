@@ -6,6 +6,7 @@ import { usePlayerStore } from "@/store/playerStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useProgressStore } from "@/store/progressStore";
 import * as audioManager from "@/lib/audio/audioManager";
+import { setAwaiting, setPendingHandler, useLearnBarPresent } from "@/lib/audio/pendingAdvance";
 import { getResolvedAudioUrl } from "@/lib/audio/getResolvedAudioUrl";
 import surahsData from "@/data/surahs.json";
 import type { SurahSummary } from "@/types/quran";
@@ -119,6 +120,21 @@ export function AudioPlayer() {
       fn?.();
     }, secs * 1000);
   }, []);
+
+  // On the learning screen the learn bar is the player's face (Phase 4, D8): it shows the wait
+  // between two ayahs and calls firePending through continueNow(). This bar is hidden there, and
+  // everything else in this component keeps running.
+  const learnBarPresent = useLearnBarPresent();
+  useEffect(() => {
+    setAwaiting(isAwaitingContinue ? { countdown } : null);
+  }, [isAwaitingContinue, countdown]);
+  useEffect(() => {
+    setPendingHandler(firePending);
+    return () => {
+      setPendingHandler(null);
+      setAwaiting(null);
+    };
+  }, [firePending]);
 
   // Another ayah chosen outside the player bar (learn mode prev/next, a card's play button) while
   // waiting between ayahs: drop the pending advance, or it would skip the chosen ayah.
@@ -385,6 +401,7 @@ export function AudioPlayer() {
     <div
       data-testid="audio-player"
       data-audio-player=""
+      hidden={learnBarPresent}
       className="fixed left-0 right-0 bottom-[var(--bar-nav-now)] z-player h-[var(--bar-player)] border-t border-line bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/90"
       role="region"
       aria-label="Kontrole zvuka"

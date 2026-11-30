@@ -116,4 +116,36 @@ describe("Header everywhere else", () => {
     expect(screen.getByRole("banner").querySelector("[data-reader-title]")).toBeNull();
     expect(screen.queryByRole("link", { name: "Nazad na sve sure" })).toBeNull();
   });
+
+  it("is the brand header on the learn overview (/learn has no surah)", () => {
+    renderHeader("learn", {}, "/learn");
+    expect(screen.getByRole("banner").querySelector("[data-reader-title]")).toBeNull();
+    expect(screen.getByRole("button", { name: "Postavke" })).toBeInTheDocument();
+  });
+});
+
+// Phase 4, D8: the learning screen has no header of its own; the app header carries its name,
+// the ayah being learned and the way back to the reader.
+describe("Header on a learning screen", () => {
+  it("names the surah and leads back to it in the reader", () => {
+    renderHeader("learn", { surahId: "112" }, "/learn/112");
+    const banner = screen.getByRole("banner");
+    expect(within(banner).getByText(ihlas.nameLatin).closest("[data-reader-title]")).not.toBeNull();
+    expect(screen.getByRole("link", { name: "Nazad na suru" })).toHaveAttribute("href", "/surah/112");
+    expect(screen.queryByRole("link", { name: "Nazad na sve sure" })).toBeNull();
+  });
+
+  it("counts the ayah being learned", () => {
+    renderHeader("learn", { surahId: "112" }, "/learn/112");
+    act(() => useReaderPositionStore.getState().setAyahNumber(3));
+    const counter = screen.getByRole("banner").querySelector("[data-reader-count]") as HTMLElement;
+    expect(within(counter).getByText("3/4")).toBeInTheDocument();
+    expect(within(counter).getByText("3. ajet od 4")).toHaveClass("sr-only");
+  });
+
+  it("has the one way into reading settings", () => {
+    renderHeader("learn", { surahId: "112" }, "/learn/112");
+    expect(screen.getAllByRole("button", { name: /postavke/i })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Postavke čitanja" })).not.toHaveClass("hidden");
+  });
 });
