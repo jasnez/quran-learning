@@ -7,6 +7,7 @@ import type { SurahSummary } from "@/types/quran";
 import { useBookmarkStore } from "@/store/bookmarkStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { TajwidTextRenderer } from "@/components/quran/TajwidTextRenderer";
+import { AyahText } from "@/components/quran/AyahText";
 import { ModalDialog } from "@/components/ui/ModalDialog";
 import { ButtonLink } from "@/components/ui/Button";
 import { formatTimeAgo } from "@/lib/format";
@@ -129,7 +130,7 @@ export function BookmarksContent({ surahs }: BookmarksContentProps) {
           data-empty-state
         >
           <span
-            className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-accent-wash text-accent-text"
+            className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-surface-sunken text-ink-muted"
             aria-hidden
           >
             <BookmarkIcon className="h-8 w-8" />
@@ -186,7 +187,7 @@ export function BookmarksContent({ surahs }: BookmarksContentProps) {
             <ul className="space-y-6 list-none" role="list">
               {groupBookmarks.map((b) => (
                 <li key={b.id}>
-                  <article className="rounded-2xl border border-line bg-surface p-5 transition-colors md:px-6 md:py-6">
+                  <article className="rounded-card border border-line bg-surface p-4 md:p-5">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                       <div className="min-w-0 flex-1">
                         <Link
@@ -204,18 +205,18 @@ export function BookmarksContent({ surahs }: BookmarksContentProps) {
                               {formatTimeAgo(b.createdAt)}
                             </span>
                           </div>
-                          <div className="mt-3">
-                            <TajwidTextRenderer
-                              segments={[{ text: b.arabicText, rule: "normal" }]}
-                              showColors={showTajwidColors}
-                              className="line-clamp-2 text-right text-2xl"
-                            />
-                          </div>
-                          {b.translationBosnian && (
-                            <p className="mt-2 line-clamp-2 font-read text-sm text-ink-muted">
-                              {b.translationBosnian}
-                            </p>
-                          )}
+                          {/* The reader's ayah block; in the list both lines are cut at two rows. */}
+                          <AyahText
+                            className="mt-3 [&_[data-ayah-part=translation]]:line-clamp-2"
+                            arabic={
+                              <TajwidTextRenderer
+                                segments={[{ text: b.arabicText, rule: "normal" }]}
+                                showColors={showTajwidColors}
+                                className="line-clamp-2 text-right text-2xl"
+                              />
+                            }
+                            translation={b.translationBosnian || null}
+                          />
                         </Link>
                         {editingNoteId === b.id ? (
                           <div className="mt-4">

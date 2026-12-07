@@ -4,7 +4,8 @@ type AyahTextProps = {
   /** The Arabic paragraph (TajwidTextRenderer, AyahWordByWord or plain text), with its own alignment. */
   arabic: ReactNode;
   transliteration?: string | null;
-  translation?: string | null;
+  /** Plain text, or a node when the text carries markup (the search's marked match). */
+  translation?: ReactNode;
   /** "reading": Latin lines left aligned (everywhere); "center": the learning screen. */
   align?: "reading" | "center";
   className?: string;

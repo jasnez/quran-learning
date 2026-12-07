@@ -159,12 +159,27 @@ describe("Surahs page", () => {
     },
   );
 
-  it("has Sure button and Džuzevi tab link to view=juz inside page (not in main header nav)", async () => {
-    const Page = await SurahsPage();
-    render(Page);
-    expect(screen.getByRole("button", { name: /^sure$/i })).toBeInTheDocument();
-    const juzLink = screen.getByRole("link", { name: /džuzevi/i });
-    expect(juzLink).toHaveAttribute("href", "/surahs?view=juz");
+  // Phase 4, D10: the Sure / Džuzevi switch is the shared choice group (native radios).
+  it("switches between Sure and Džuzevi with a choice group named Pregled", async () => {
+    const user = userEvent.setup();
+    render(await SurahsPage());
+    const group = screen.getByRole("group", { name: "Pregled" });
+    const sure = within(group).getByRole("radio", { name: "Sure" });
+    const juz = within(group).getByRole("radio", { name: "Džuzevi" });
+    expect(sure).toBeChecked();
+    expect(juz).not.toBeChecked();
+    expect(within(group).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(group).queryByRole("link")).not.toBeInTheDocument();
+
+    await user.click(juz);
+    expect(juz).toBeChecked();
+    expect(window.location.pathname + window.location.search).toBe("/surahs?view=juz");
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+
+    await user.click(sure);
+    expect(sure).toBeChecked();
+    expect(window.location.pathname + window.location.search).toBe("/surahs");
+    expect(screen.getByRole("searchbox")).toBeInTheDocument();
   });
 });
 

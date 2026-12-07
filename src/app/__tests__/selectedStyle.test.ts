@@ -34,11 +34,8 @@ const ALLOWED: Record<string, string> = {
   "components/settings/SettingsPanel.tsx": "the all-downloaded note on the accent wash, not a choice",
 };
 
-const LEGACY = [
-  "components/bookmarks/BookmarksContent.tsx",
-  "components/surahs/SurahListItem.tsx",
-  "components/surahs/SurahsPageContent.tsx",
-];
+// Empty since Phase 4.3: every screen was rebuilt. A new entry needs a reason to exist.
+const LEGACY: string[] = [];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
