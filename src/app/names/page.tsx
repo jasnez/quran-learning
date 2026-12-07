@@ -9,16 +9,12 @@ export const metadata: Metadata = {
 
 export default function NamesPage() {
   return (
-    <div className="min-h-screen px-4 pb-24 pt-16 md:py-12">
-      <div className="mx-auto max-w-6xl">
-        <h1 className="mb-2 text-2xl font-read font-bold text-ink md:text-3xl">
-          Allahova lijepa imena
-        </h1>
-        <p className="mb-8 text-ink-muted">
-          El-Esmāʼul-Ḥusnā: 99 Allahovih lijepih imena s arapskim tekstom, transkripcijom i prijevodom
-        </p>
-        <NamesPageContent />
-      </div>
+    <div className="mx-auto max-w-[42rem]">
+      <h1 className="font-read text-[1.875rem] font-bold leading-[1.15] text-ink">Allahova lijepa imena</h1>
+      <p className="mb-5 mt-2 text-[0.9375rem] text-ink-muted">
+        El-Esmāʼul-Ḥusnā: 99 Allahovih lijepih imena s arapskim tekstom, transkripcijom i prijevodom
+      </p>
+      <NamesPageContent />
     </div>
   );
 }

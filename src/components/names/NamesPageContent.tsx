@@ -1,14 +1,51 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { ALLAH_NAMES } from "@/lib/names/data";
-import { NameCard } from "./NameCard";
+import { preferredScrollBehavior } from "@/lib/scrollBehavior";
+import { Button } from "@/components/ui";
+import { PlayIcon, StopIcon } from "@/components/ui/icons";
+import { NameRow } from "./NameRow";
+import { useNamesPlayback } from "./useNamesPlayback";
 
+/**
+ * The 99 names as a list (Phase 4, D10): a tap on a row plays that name; "Pusti redom" plays
+ * them one after another, and the list follows the name that sounds.
+ */
 export function NamesPageContent() {
+  const { playingIndex, sequence, error, playOne, playAll, stop } = useNamesPlayback(ALLAH_NAMES.length);
+  const listRef = useRef<HTMLUListElement>(null);
+
+  // Only in a sequence: a name the reader tapped is already where they look.
+  useEffect(() => {
+    if (!sequence || playingIndex === null) return;
+    listRef.current
+      ?.querySelector('[data-playing="true"]')
+      ?.scrollIntoView({ block: "nearest", behavior: preferredScrollBehavior() });
+  }, [sequence, playingIndex]);
+
   return (
-    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {ALLAH_NAMES.map((name) => (
-        <NameCard key={name.index} name={name} />
-      ))}
+    <div>
+      <div className="flex flex-wrap items-center gap-3">
+        {sequence ? (
+          <Button variant="secondary" onClick={stop} leadingIcon={<StopIcon className="h-[1.125rem] w-[1.125rem]" />}>
+            Zaustavi
+          </Button>
+        ) : (
+          <Button onClick={playAll} leadingIcon={<PlayIcon className="h-[1.125rem] w-[1.125rem]" />}>
+            Pusti redom
+          </Button>
+        )}
+        {/* In the DOM from the start: a region mounted together with its text is often not announced. */}
+        <p role="status" className={error ? "text-sm text-warning-text" : "sr-only"}>
+          {error ? "Snimak se nije učitao. Provjeri internet i pokušaj ponovo." : null}
+        </p>
+      </div>
+      <ul ref={listRef} aria-label="Allahova lijepa imena" className="mt-4 border-b border-line">
+        {ALLAH_NAMES.map((name) => (
+          <NameRow key={name.index} name={name} playing={playingIndex === name.index} onPlay={playOne} />
+        ))}
+      </ul>
     </div>
   );
 }
