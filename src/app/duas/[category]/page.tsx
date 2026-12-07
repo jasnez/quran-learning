@@ -29,24 +29,17 @@ export default async function CategoryDuasPage({ params }: PageProps) {
   if (!cat) notFound();
 
   return (
-    <div className="min-h-screen px-4 pb-24 pt-16 md:py-12">
-      <div className="mx-auto max-w-6xl">
-        <p className="mb-2">
-          <Link
-            href="/duas"
-            className="text-sm font-medium text-ink-muted hover:text-ink"
-          >
-            Sve dove iz Kur&apos;ana
-          </Link>
-        </p>
-        <h1 className="mb-2 text-2xl font-read font-bold text-ink md:text-3xl">
-          {CATEGORY_LABELS[cat]}
-        </h1>
-        <p className="mb-8 text-ink-muted">
-          Dove iz Kur&apos;ana na ovu temu, uz tačno mjesto u Kur&apos;anu
-        </p>
-        <DuasPageContent category={cat} />
-      </div>
+    <div className="mx-auto max-w-[42rem]">
+      <p className="mb-2">
+        <Link href="/duas" className="text-sm font-medium text-ink-muted hover:text-ink">
+          Sve dove iz Kur&apos;ana
+        </Link>
+      </p>
+      <h1 className="font-read text-[1.875rem] font-bold leading-[1.15] text-ink">{CATEGORY_LABELS[cat]}</h1>
+      <p className="mb-6 mt-2 text-[0.9375rem] text-ink-muted">
+        Dove iz Kur&apos;ana na ovu temu, uz tačno mjesto u Kur&apos;anu
+      </p>
+      <DuasPageContent category={cat} />
     </div>
   );
 }

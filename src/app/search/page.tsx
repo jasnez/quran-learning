@@ -176,8 +176,8 @@ export default function SearchPage() {
   const hasResults = results.length > 0 && isQueryLongEnough;
 
   return (
-    <div className="mx-auto flex min-h-[60vh] max-w-[800px] flex-col px-4 pb-24 md:pb-12">
-      <div className="sticky top-[var(--app-header-offset)] z-sticky -mx-4 transition-[top] duration-sheet bg-paper/95 px-4 py-4 backdrop-blur supports-[backdrop-filter]:bg-paper/90 md:static md:py-8">
+    <div className="mx-auto flex min-h-[60vh] max-w-[42rem] flex-col">
+      <div className="sticky top-[var(--app-header-offset)] z-sticky -mx-4 transition-[top] duration-sheet bg-paper/95 px-4 py-4 backdrop-blur sm:-mx-6 sm:px-6 supports-[backdrop-filter]:bg-paper/90 md:static md:py-8">
         <h1 className="sr-only">Pretraga</h1>
         <label htmlFor="search-input" className="sr-only">
           Pretraži ajete, sure i prijevod

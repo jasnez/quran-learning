@@ -11,6 +11,7 @@ import { AyahText } from "@/components/quran/AyahText";
 import { ModalDialog } from "@/components/ui/ModalDialog";
 import { ButtonLink } from "@/components/ui/Button";
 import { formatTimeAgo } from "@/lib/format";
+import { Bookmark as BookmarkIcon, Trash2 } from "lucide-react";
 
 type SortOption = "date" | "surah";
 
@@ -102,7 +103,7 @@ export function BookmarksContent({ surahs }: BookmarksContentProps) {
 
   if (!mounted) {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-8">
+      <div className="mx-auto max-w-[42rem]">
         <h1 className="text-2xl font-read font-bold text-ink md:text-3xl">
           Sačuvani ajeti
         </h1>
@@ -117,7 +118,7 @@ export function BookmarksContent({ surahs }: BookmarksContentProps) {
 
   if (bookmarks.length === 0) {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-8">
+      <div className="mx-auto max-w-[42rem]">
         <h1
           ref={headingRef}
           tabIndex={-1}
@@ -133,7 +134,7 @@ export function BookmarksContent({ surahs }: BookmarksContentProps) {
             className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-surface-sunken text-ink-muted"
             aria-hidden
           >
-            <BookmarkIcon className="h-8 w-8" />
+            <BookmarkIcon className="h-8 w-8" strokeWidth={1.75} aria-hidden="true" />
           </span>
           <p className="mt-6 max-w-sm text-center text-ink-muted">
             {EMPTY_MESSAGE}
@@ -147,7 +148,7 @@ export function BookmarksContent({ surahs }: BookmarksContentProps) {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
+    <div className="mx-auto max-w-[42rem]">
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1
           ref={headingRef}
@@ -265,7 +266,7 @@ export function BookmarksContent({ surahs }: BookmarksContentProps) {
                           className="rounded-lg p-2 text-ink-muted hover:bg-surface-sunken hover:text-danger-text"
                           aria-label={`Ukloni iz sačuvanih: ${surah?.nameLatin ?? b.surahNameLatin}, ${b.ayahNumber}. ajet`}
                         >
-                          <TrashIcon className="h-5 w-5" />
+                          <Trash2 className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                         </button>
                       </div>
                     </div>
@@ -317,38 +318,4 @@ export function BookmarksContent({ surahs }: BookmarksContentProps) {
   );
 }
 
-function BookmarkIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden
-    >
-      <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
-    </svg>
-  );
-}
 
-function TrashIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M3 6h18" />
-      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-      <line x1="10" y1="11" x2="10" y2="17" />
-      <line x1="14" y1="11" x2="14" y2="17" />
-    </svg>
-  );
-}

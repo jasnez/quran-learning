@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { Share } from "lucide-react";
+import { Download, Share, X } from "lucide-react";
 import { ModalDialog } from "@/components/ui/ModalDialog";
 import { SITE_NAME } from "@/lib/site";
 
@@ -140,7 +140,7 @@ export function InstallPrompt() {
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-wash text-accent-text"
               aria-hidden
             >
-              <InstallIcon />
+              <Download className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
               <p
@@ -166,7 +166,7 @@ export function InstallPrompt() {
               aria-label="Zatvori"
               className="shrink-0 rounded-full p-2 text-ink-muted hover:bg-surface-sunken hover:text-ink"
             >
-              <CloseIcon />
+              <X className="h-[1.125rem] w-[1.125rem]" strokeWidth={2} aria-hidden="true" />
             </button>
           </div>
         </aside>
@@ -225,41 +225,4 @@ export function InstallPrompt() {
   );
 }
 
-function InstallIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-      <polyline points="7 10 12 15 17 10" />
-      <line x1="12" y1="15" x2="12" y2="3" />
-    </svg>
-  );
-}
 
-function CloseIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M18 6 6 18" />
-      <path d="m6 6 12 12" />
-    </svg>
-  );
-}

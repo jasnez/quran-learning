@@ -108,6 +108,19 @@ describe("layout tokens", () => {
   });
 });
 
+describe("motion in components", () => {
+  // Durations are the two tokens (duration-press, duration-sheet); nothing grows or shrinks
+  // under the pointer or the finger (the handoff's motion rules, D1).
+  it("uses only the duration tokens and no scale on hover or press", () => {
+    const raw = /(?:^|[\s"'`:])duration-\d+\b|(?:hover|active|group-hover):scale-[\w.[\]-]+/g;
+    const hits = sourceFiles(SRC).flatMap((file) => {
+      const found = readFileSync(file, "utf-8").match(raw) ?? [];
+      return found.map((m) => `${path.relative(SRC, file)}: ${m.trim()}`);
+    });
+    expect(hits).toEqual([]);
+  });
+});
+
 describe("layers in components", () => {
   it("uses only the z-index token utilities", () => {
     // z-10, z-[45], lg:z-50 ...; the token utilities (z-bars, z-toast, ...) have no digit or bracket.

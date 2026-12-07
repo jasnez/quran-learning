@@ -50,6 +50,10 @@ const withMarkers = sourceFiles(SRC)
   .map((file) => path.relative(SRC, file).split(path.sep).join("/"));
 
 describe("one selected style", () => {
+  it("has no screen left on the old style", () => {
+    expect(LEGACY).toEqual([]);
+  });
+
   it("keeps the selected markup inside the shared components", () => {
     const known = new Set([...SHARED, ...Object.keys(ALLOWED), ...LEGACY]);
     expect(withMarkers.filter((file) => !known.has(file))).toEqual([]);

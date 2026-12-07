@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useScrollContainer } from "@/contexts/ScrollContainerContext";
 import { preferredScrollBehavior } from "@/lib/scrollBehavior";
+import { ChevronUp } from "lucide-react";
 
 const DEFAULT_THRESHOLD = 400;
 
@@ -58,22 +59,9 @@ export function BackToTop({ scrollThreshold = DEFAULT_THRESHOLD }: BackToTopProp
       className="fixed bottom-[calc(var(--bars-bottom)+1rem)] right-4 z-float flex h-12 w-12 items-center justify-center rounded-full bg-ink text-paper shadow-lg transition-opacity hover:bg-ink/90 focus-visible:outline-2 focus-visible:outline-accent-text focus-visible:outline-offset-2"
     >
       <span aria-hidden>
-        <ChevronUpIcon className="h-6 w-6" />
+        <ChevronUp className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
       </span>
     </button>
   );
 }
 
-function ChevronUpIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      className={className}
-      aria-hidden
-    >
-      <path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z" />
-    </svg>
-  );
-}
