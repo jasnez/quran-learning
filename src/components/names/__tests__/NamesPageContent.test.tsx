@@ -3,11 +3,13 @@
  *
  * The 99 names as a list (Phase 4, D10): a tap plays a name, "Pusti redom" plays them in order
  * and the list follows the name that sounds.
+ *
+ * The rows are found with plain DOM queries: a query by role computes the name of all 99
+ * buttons each time, which made these tests take up to ten seconds each.
  */
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ALLAH_NAMES } from "@/lib/names/data";
 import { NamesPageContent } from "../NamesPageContent";
 
@@ -37,9 +39,11 @@ class FakeAudio {
 }
 
 const scrollIntoView = vi.fn();
-const list = () => screen.getByRole("list", { name: "Allahova lijepa imena" });
-const rows = () => within(list()).getAllByRole("button");
-const pressed = () => rows().filter((b) => b.getAttribute("aria-pressed") === "true");
+const list = () => document.querySelector<HTMLElement>('ul[aria-label="Allahova lijepa imena"]')!;
+const rows = () => [...list().querySelectorAll<HTMLButtonElement>(":scope > li > button")];
+const pressed = () => [...list().querySelectorAll('button[aria-pressed="true"]')];
+/** The button above the list, by its visible words. */
+const control = (words: string) => screen.queryByText(words)?.closest("button") ?? null;
 
 beforeEach(() => {
   FakeAudio.last = null;
@@ -55,59 +59,57 @@ afterEach(() => {
 describe("NamesPageContent", () => {
   it("lists the 99 names as rows, with the values from the data", () => {
     render(<NamesPageContent />);
+    expect(list().tagName).toBe("UL");
     expect(rows()).toHaveLength(99);
-    expect(within(list()).getAllByRole("listitem")).toHaveLength(99);
+    expect(list().querySelectorAll(":scope > li")).toHaveLength(99);
     const first = ALLAH_NAMES[0];
-    expect(rows()[0]).toHaveAccessibleName(`${first.transliteration}, ${first.translationBosnian}, pusti`);
+    expect(rows()[0]).toHaveAccessibleName(`${first.transliteration} ${first.translationBosnian} ${first.arabic}, pusti`);
     const last = ALLAH_NAMES[98];
-    expect(rows()[98]).toHaveAccessibleName(`${last.transliteration}, ${last.translationBosnian}, pusti`);
+    expect(rows()[98]).toHaveAccessibleName(`${last.transliteration} ${last.translationBosnian} ${last.arabic}, pusti`);
     expect(document.querySelectorAll("audio")).toHaveLength(0);
   });
 
-  it("a tap on a row plays that name and marks only that row", async () => {
-    const user = userEvent.setup();
+  it("a tap on a row plays that name and marks only that row", () => {
     render(<NamesPageContent />);
-    await user.click(rows()[4]);
+    fireEvent.click(rows()[4]);
     expect(FakeAudio.last!.src).toMatch(/\/5\.mp3$/);
     expect(pressed()).toEqual([rows()[4]]);
     // One name on its own: the page does not move.
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
-  it("Pusti redom starts at the first name and turns into Zaustavi", async () => {
-    const user = userEvent.setup();
+  it("Pusti redom starts at the first name and turns into Zaustavi", () => {
     render(<NamesPageContent />);
-    await user.click(screen.getByRole("button", { name: "Pusti redom" }));
+    fireEvent.click(control("Pusti redom")!);
     expect(pressed()).toEqual([rows()[0]]);
-    expect(screen.queryByRole("button", { name: "Pusti redom" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Zaustavi" }));
+    expect(control("Pusti redom")).toBeNull();
+    fireEvent.click(control("Zaustavi")!);
     expect(pressed()).toEqual([]);
-    expect(screen.getByRole("button", { name: "Pusti redom" })).toBeInTheDocument();
+    expect(control("Pusti redom")).not.toBeNull();
+    expect(control("Zaustavi")).toBeNull();
   });
 
-  it("in a sequence the next name follows the one that ended, and the list scrolls to it", async () => {
-    const user = userEvent.setup();
+  it("in a sequence the next name follows the one that ended, and the list scrolls to it", () => {
     render(<NamesPageContent />);
-    await user.click(screen.getByRole("button", { name: "Pusti redom" }));
+    fireEvent.click(control("Pusti redom")!);
     act(() => FakeAudio.last!.emit("ended"));
     expect(pressed()).toEqual([rows()[1]]);
     expect(scrollIntoView).toHaveBeenLastCalledWith(expect.objectContaining({ block: "nearest" }));
     expect(scrollIntoView.mock.contexts.at(-1)).toBe(rows()[1]);
   });
 
-  it("has a status line from the start, empty, and puts the error into it when a recording fails", async () => {
-    const user = userEvent.setup();
+  it("has a status line from the start, empty, and puts the error into it when a recording fails", () => {
     render(<NamesPageContent />);
-    const status = screen.getByRole("status");
+    const status = document.querySelector<HTMLElement>('[role="status"]')!;
     expect(status).toBeEmptyDOMElement();
     expect(status).toHaveClass("sr-only");
 
-    await user.click(screen.getByRole("button", { name: "Pusti redom" }));
+    fireEvent.click(control("Pusti redom")!);
     act(() => FakeAudio.last!.emit("error"));
     expect(status).toHaveTextContent("Snimak se nije učitao. Provjeri internet i pokušaj ponovo.");
     expect(status).not.toHaveClass("sr-only");
     expect(pressed()).toEqual([]);
-    expect(screen.getByRole("button", { name: "Pusti redom" })).toBeInTheDocument();
+    expect(control("Pusti redom")).not.toBeNull();
   });
 
   it("does not shout: no uppercase", () => {

@@ -19,10 +19,9 @@ export function NameRow({ name, playing, onPlay }: NameRowProps) {
       <button
         type="button"
         aria-pressed={playing}
-        aria-label={`${name.transliteration}, ${name.translationBosnian}, pusti`}
         data-playing={playing ? "true" : undefined}
         onClick={() => onPlay(name.index)}
-        className={`flex min-h-14 w-full items-center gap-3 border-t border-line px-1 py-2 text-left transition-colors duration-press ease-standard focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-text ${
+        className={`flex min-h-14 w-full items-center gap-3 border-t border-line px-1 py-1 text-left transition-colors duration-press ease-standard focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-text ${
           playing ? "bg-highlight" : "hover:bg-surface-sunken"
         }`}
       >
@@ -30,12 +29,14 @@ export function NameRow({ name, playing, onPlay }: NameRowProps) {
           {name.index}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold text-ink">{name.transliteration}</span>
+          <span className="block font-semibold text-ink">{name.transliteration}</span>{" "}
           <span className="block text-sm text-ink-muted">{name.translationBosnian}</span>
-        </span>
+        </span>{" "}
         <span className="shrink-0 font-arabic text-[1.625rem] leading-none text-ink" lang="ar" dir="rtl">
           {name.arabic}
         </span>
+        {/* The button is named by its own text (WCAG 2.5.3); this adds what a tap does. */}
+        <span className="sr-only">, pusti</span>
       </button>
     </li>
   );

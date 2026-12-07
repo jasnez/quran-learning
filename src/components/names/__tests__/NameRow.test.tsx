@@ -35,9 +35,13 @@ describe("NameRow", () => {
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
-  it("is named with the transcription, the meaning and what a tap does", () => {
-    renderRow();
-    expect(screen.getByRole("button", { name: "Er-Raḥmān, Premilostivi, pusti" })).toBeInTheDocument();
+  // WCAG 2.5.3 (label in name): the name is the row's own text, so what is seen can be said
+  // to voice control; an aria-label that left the Arabic out failed axe.
+  it("is named by its own content: transcription, meaning, the Arabic, and what a tap does", () => {
+    const { row } = renderRow();
+    expect(row).not.toHaveAttribute("aria-label");
+    expect(row).toHaveAccessibleName(`Er-Raḥmān Premilostivi ${name.arabic}, pusti`);
+    expect(within(row).getByText(", pusti")).toHaveClass("sr-only");
   });
 
   it("shows the number, the transcription, the meaning and the Arabic, marked as Arabic", () => {
