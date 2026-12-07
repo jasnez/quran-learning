@@ -426,3 +426,93 @@ Playwright Chromium).
   before the PR can be previewed or merged.
 - The reader PR touches the most used screen: the first-ayah and re-render checks run on `/surah/2`
   (286 ayahs) before it is shown.
+
+## Built differently (written after the three PRs, 2026-12-07)
+
+What shipped other than this document says, and why. Everything not listed here was built as
+specified.
+
+### Tokens and shared parts (D1, D2)
+
+- The bar switches are root attributes as well as `:has()` rules: `data-has-audio` (set by the
+  player), `data-has-learn-bar` (set by the learn bar), `data-has-progress` (set before paint).
+  `InstallPrompt` is rendered outside the shell and `html` reads `--bars-bottom` for
+  `scroll-padding-bottom`, so the shell could not carry them.
+- The Switch thumb is `bg-on-accent`, not the surface color: surface on the dark accent track is
+  about 2.6:1.
+- The ChoiceGroup track has a 1.375rem radius and its options wrap (pause-after-ayah has five).
+- Ayah action buttons are 44 px, not the handoff's 40 (the existing touch-target test).
+- The rosette is `max(2rem, 1.1em)` with a scaling number, not a fixed 32 px: next to 44 px
+  letters a 32 px mark looked lost.
+- The selected-style guard has an ALLOWED list with a reason per file (the wash is also a quiet
+  fill for a note or a tile). Its LEGACY list is empty.
+- `SkipPrevIcon` and `SkipNextIcon` live in `ui/icons.tsx` (filled transport shapes Lucide lacks);
+  every other icon is Lucide.
+
+### Header and reader (D3, D4, D5)
+
+- Back links keep the shipped wording ("Nazad na sve sure", "Nazad na sve dzuzeve",
+  "Nazad na suru"), not a shorter "Sve sure".
+- On a phone's reading screen the header has no quick play/pause: back, name, count and settings
+  fill 375 px, and the player bar is on screen whenever audio is loaded.
+- The save button keeps its state in its name and has no `aria-pressed` (Phase 1's decision).
+- The three themes are one ChoiceGroup; the "Vise opcija" step that hid Hartija is gone.
+- The legend keeps its "Sta znace boje" disclosure inside the sheet, collapsed.
+- The player's meta line adds "Ponavljanje: sura|ajet" while repeat is on. On a phone there is no
+  room for it (open minor).
+- On a phone the player shows the surah name on the first line and "N. ajet" on the second.
+
+### Home and navigation (D6, D7)
+
+- "Tvoj put" on a first visit shows what the app holds ("28 harfova", "5 lekcija", "114 sura",
+  "30 dzuzeva"); counts ("0 od 30 dzuzeva") appear once anything is stored.
+- Home is one 42rem column at every width.
+- "Kratke sure" shows at most two started surahs; started means read or heard.
+- `/learn` follows the approved mockup's order (Nastavi; Harfovi i izgovor, Tedzvid lekcije,
+  Allahova lijepa imena; then "Ajet po ajet"), not the order of the sentence in D7. "Sve sure"
+  there links to `/surahs`.
+- `/learn` uses the same before-paint switch as home.
+- The header links mark the current place (`aria-current` and accent text), and the link is named
+  "Dove".
+- Tab icons are 24 px at stroke 1.75 in both states.
+- The home dua placeholder is 24rem tall, so the link under the dua does not jump.
+
+### Learning (D8)
+
+- The waiting state and the continue handler live in `lib/audio/pendingAdvance.ts`, not in the
+  player store. The player hides its bar while a learn bar is registered there, not by route
+  (`/learn` has the same segment and no learn bar).
+- The page has a visually hidden `h1` "Ucenje: <surah>" and a polite line "Ajet 3 od 7"; the
+  visible name and count are in the app header.
+- Arabic is the reader's size + 8 px, and + 16 px from 48rem up.
+- Previous and next stay focusable when they cannot move (`aria-disabled`).
+
+### Progress and the other screens (D9, D10)
+
+- A finished juz cell is a gold border with a gold wash, a check and the number in ink, not a
+  gold fill: paper on gold is 3.2:1, too little for a 14 px number.
+- The default filter on `/progress` is "Zapocete" only when a surah is started and not finished;
+  otherwise "Sve". An empty filter result stays an empty list.
+- The totals line on `/progress` shows only when something was done.
+- A name row is named by its content plus ", pusti" (visually hidden), not by an `aria-label`
+  (WCAG 2.5.3; axe failed the label). A phone's first screen holds eight names (375 x 812),
+  seven at 360 x 740.
+- A refused `play()` counts as an error with the same status line; a tap on the name that sounds
+  alone stops it.
+- The quiz's buttons and result links are the shared Button and ButtonLink.
+- In search a Latin match shows the Arabic first, then the marked translation (the reader's
+  order). The card look is on the link inside the listbox option.
+- The Sure / Dzuzevi switch has no visible "Pregled" label; "Dzuzevi" is a radio and the URL is
+  still updated.
+- `EndNav` got no bottom margin under 48rem: the e2e test shows the back-to-top button covers no
+  link without it.
+- About, contact, sources, duas, the tajwid list, saved and search are 42rem columns; harfovi
+  keeps its wider table and a lesson its 48rem. The shell's bottom padding equals its top.
+
+### Tests and tools (D12)
+
+- The axe run and the e2e run use the first visible `h1` (home has two variants, one hidden).
+- On the owner's machine a Playwright `webServer` with `npx next dev` may never come up; the
+  runs here used a dev server started by hand. CI is not affected.
+- The strict form of the search click test is not in: it fails on a cold dev server. Running the
+  e2e against the production build is a separate task.
