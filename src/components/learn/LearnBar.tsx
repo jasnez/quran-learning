@@ -14,7 +14,7 @@ import { FilterChip } from "@/components/ui";
 import { PauseIcon, PlayIcon, SkipNextIcon } from "@/components/ui/icons";
 
 const ICON_BUTTON =
-  "flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-press ease-standard hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text disabled:opacity-40 disabled:hover:bg-transparent";
+  "flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-press ease-standard hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text aria-disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent";
 const MAIN_BUTTON =
   "flex h-12 items-center justify-center rounded-full bg-accent text-on-accent transition-colors duration-press ease-standard hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text";
 
@@ -128,9 +128,11 @@ export function LearnBar({ surah, ayahs, currentIndex }: LearnBarProps) {
               type="button"
               className={`${ICON_BUTTON} text-ink-muted hover:text-ink`}
               aria-label="Prethodni ajet"
-              disabled={!canGoPrev}
+              // Off at the first ayah with aria-disabled, not disabled: a disabled button drops
+              // the keyboard's focus to the page, in the middle of learning.
+              aria-disabled={canGoPrev ? undefined : true}
               // Navigation, not listening: audio starts only if it was already playing (QA P2-2).
-              onClick={() => goToAyah(ayahs[currentIndex - 1])}
+              onClick={() => canGoPrev && goToAyah(ayahs[currentIndex - 1])}
             >
               <ChevronLeft className="h-[1.625rem] w-[1.625rem]" strokeWidth={2} aria-hidden />
             </button>
@@ -158,8 +160,8 @@ export function LearnBar({ surah, ayahs, currentIndex }: LearnBarProps) {
               type="button"
               className={`${ICON_BUTTON} text-ink-muted hover:text-ink`}
               aria-label="Sljedeći ajet"
-              disabled={!canGoNext}
-              onClick={() => goToAyah(ayahs[currentIndex + 1])}
+              aria-disabled={canGoNext ? undefined : true}
+              onClick={() => canGoNext && goToAyah(ayahs[currentIndex + 1])}
             >
               <ChevronRight className="h-[1.625rem] w-[1.625rem]" strokeWidth={2} aria-hidden />
             </button>

@@ -118,14 +118,35 @@ describe("LearnBar: ayah controls", () => {
     expect(player().isPlaying).toBe(false);
   });
 
-  it("disables previous at the first ayah and next at the last", () => {
+  it("turns previous off at the first ayah and next at the last", async () => {
+    const user = userEvent.setup();
     renderBar(0);
-    expect(button("Prethodni ajet")).toBeDisabled();
-    expect(button("Sljedeći ajet")).toBeEnabled();
+    expect(button("Prethodni ajet")).toHaveAttribute("aria-disabled", "true");
+    expect(button("Sljedeći ajet")).not.toHaveAttribute("aria-disabled");
+    await user.click(button("Prethodni ajet"));
+    expect(player().currentAyahId).toBe("112:1");
     cleanup();
     renderBar(3);
-    expect(button("Sljedeći ajet")).toBeDisabled();
-    expect(button("Prethodni ajet")).toBeEnabled();
+    expect(button("Sljedeći ajet")).toHaveAttribute("aria-disabled", "true");
+    expect(button("Prethodni ajet")).not.toHaveAttribute("aria-disabled");
+    await user.click(button("Sljedeći ajet"));
+    expect(player().currentAyahId).toBe("112:4");
+  });
+
+  // A disabled button drops focus to the page; then the next Tab starts from the top, in the
+  // middle of learning. Off with aria-disabled, the button stays where the keyboard is.
+  it("keeps keyboard focus on next when it reaches the last ayah", async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderBar(2);
+    const next = button("Sljedeći ajet");
+    next.focus();
+    await user.keyboard("{Enter}");
+    expect(player().currentAyahId).toBe("112:4");
+    rerender(<LearnBar surah={surah} ayahs={ayahs} currentIndex={3} />);
+    expect(button("Sljedeći ajet")).toHaveFocus();
+    expect(button("Sljedeći ajet")).not.toBeDisabled();
+    expect(button("Sljedeći ajet")).toHaveAttribute("aria-disabled", "true");
+    expect(button("Sljedeći ajet")).toHaveClass("aria-disabled:opacity-40");
   });
 
   it("plays the ayah on screen as part of a learn queue, and then offers pause", async () => {

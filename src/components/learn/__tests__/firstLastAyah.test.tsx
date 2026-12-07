@@ -110,13 +110,13 @@ describe("Learning mode first/last ayah", () => {
   it("Previous button is disabled on first ayah", async () => {
     render(<LearnModeContent surah={mockSurah} ayahs={mockAyahs} />);
     const prev = await screen.findByRole("button", { name: /prethodni ajet|prethodni|previous/i }, { timeout: 8000 });
-    expect(prev).toBeDisabled();
+    expect(prev).toHaveAttribute("aria-disabled", "true");
   }, 10000);
 
   it("Next button is enabled when not on last ayah", async () => {
     render(<LearnModeContent surah={mockSurah} ayahs={mockAyahs} />);
     const next = await screen.findByRole("button", { name: /sljedeći ajet|sljedeći|next/i }, { timeout: 8000 });
-    expect(next).toBeEnabled();
+    expect(next).not.toHaveAttribute("aria-disabled");
   }, 10000);
 
   it("on last ayah Next is disabled", () => {
@@ -125,7 +125,7 @@ describe("Learning mode first/last ayah", () => {
     );
     render(<LearnModeContent surah={mockSurah} ayahs={mockAyahs} />);
     const next = screen.getByRole("button", { name: /sljedeći|next/i });
-    expect(next).toBeDisabled();
+    expect(next).toHaveAttribute("aria-disabled", "true");
   });
 
   // A live region mounted together with its text is often not announced.

@@ -161,6 +161,6 @@ describe("learning screen: the end of a surah", () => {
     renderLearn("ayah=3");
     act(() => usePlayerStore.setState({ isPlaying: false }));
     expect(usePlayerStore.getState().currentAyahId).toBe("67:3");
-    expect(screen.getByRole("button", { name: "Sljedeći ajet" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Sljedeći ajet" })).toHaveAttribute("aria-disabled", "true");
   });
 });
