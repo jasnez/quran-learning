@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   getAllTajwidLessons,
@@ -8,6 +7,7 @@ import {
 import { LessonSectionView, resolveExamples } from "@/components/tajwid/LessonSections";
 import { TajwidQuiz } from "@/components/tajwid/TajwidQuiz";
 import { WithArabic } from "@/components/ui/WithArabic";
+import { EndNav } from "@/components/ui";
 import { LessonProgressTracker } from "@/components/tajwid/LessonProgressTracker";
 
 export async function generateStaticParams() {
@@ -42,9 +42,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
     <div className="mx-auto max-w-3xl px-4 py-6 sm:py-8">
       <LessonProgressTracker lessonSlug={lesson.slug} />
       <header className="mb-6 sm:mb-8">
-        <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-          Tedžvid lekcija
-        </p>
+        <p className="text-sm text-ink-muted">Tedžvid lekcija</p>
         <h1 className="mt-1 text-2xl font-read font-bold tracking-tight text-ink sm:text-3xl">
           {lesson.title}
         </h1>
@@ -75,34 +73,20 @@ export default async function LessonPage({ params }: LessonPageProps) {
         </p>
       </section>
 
-      <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-sm max-md:pr-16">
-        <div className="flex items-center gap-2">
-          {prevLesson && (
-            <Link
-              href={`/tajwid/${prevLesson.slug}`}
-              className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1.5 text-ink hover:bg-surface-sunken"
-            >
-              <span>Prethodna: {prevLesson.title}</span>
-            </Link>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <Link
-            href="/tajwid"
-            className="rounded-full border border-line px-3 py-1.5 text-ink-muted hover:bg-surface-sunken"
-          >
-            Sve lekcije
-          </Link>
-          {nextLesson && (
-            <Link
-              href={`/tajwid/${nextLesson.slug}`}
-              className="inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1.5 text-on-accent hover:bg-accent-hover"
-            >
-              <span>Sljedeća: {nextLesson.title}</span>
-            </Link>
-          )}
-        </div>
-      </footer>
+      <EndNav
+        label="Susjedne lekcije"
+        prev={
+          prevLesson
+            ? { href: `/tajwid/${prevLesson.slug}`, kicker: "Prethodna lekcija", title: prevLesson.title }
+            : undefined
+        }
+        next={
+          nextLesson
+            ? { href: `/tajwid/${nextLesson.slug}`, kicker: "Sljedeća lekcija", title: nextLesson.title }
+            : undefined
+        }
+        all={{ href: "/tajwid", label: "Sve lekcije" }}
+      />
     </div>
   );
 }

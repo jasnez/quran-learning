@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { isTajwidQuizPassed, tajwidQuizPassScore, useProgressStore } from "@/store/progressStore";
 import { formatCount, type PluralForms } from "@/lib/format";
 import { WithArabic } from "@/components/ui/WithArabic";
+import { Button, ButtonLink, SELECTED_CLASSES } from "@/components/ui";
 import type { QuizQuestion } from "@/data/tajwid-lessons";
 
 type TajwidQuizProps = {
@@ -131,27 +131,17 @@ export function TajwidQuiz({
                 : `Za završetak lekcije treba najmanje ${formatCount(tajwidQuizPassScore(total), CORRECT_ANSWER_FORMS)} od ${total}. Pročitaj lekciju još jednom pa ponovi kviz.`}
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <button
-              type="button"
-              onClick={handleRetry}
-              className="rounded-full border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-surface-sunken"
-            >
+            <Button variant="secondary" size="sm" onClick={handleRetry}>
               Ponovi kviz
-            </button>
+            </Button>
             {nextLessonSlug && nextLessonTitle && (
-              <Link
-                href={`/tajwid/${nextLessonSlug}`}
-                className="inline-flex items-center gap-1 rounded-full bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover"
-              >
+              <ButtonLink href={`/tajwid/${nextLessonSlug}`} variant="primary" size="sm">
                 Sljedeća lekcija: {nextLessonTitle}
-              </Link>
+              </ButtonLink>
             )}
-            <Link
-              href="/tajwid"
-              className="rounded-full border border-line px-4 py-2 text-sm text-ink-muted hover:bg-surface-sunken"
-            >
+            <ButtonLink href="/tajwid" variant="quiet" size="sm">
               Sve lekcije
-            </Link>
+            </ButtonLink>
           </div>
         </div>
       </section>
@@ -193,7 +183,7 @@ export function TajwidQuiz({
                   aria-disabled={showFeedback}
                   className={`flex w-full gap-3 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors ${
                     showCorrect
-                      ? "border-accent-text bg-accent-wash"
+                      ? SELECTED_CLASSES
                       : showWrong
                         ? "border-danger-text bg-surface-sunken"
                         : "border-line bg-transparent hover:bg-surface-sunken"
@@ -228,13 +218,9 @@ export function TajwidQuiz({
             <p className="mt-1">
               <WithArabic text={question.explanation} />
             </p>
-            <button
-              type="button"
-              onClick={handleNext}
-              className="mt-3 rounded-full bg-accent px-4 py-1.5 text-sm font-medium text-on-accent hover:bg-accent-hover"
-            >
+            <Button size="sm" className="mt-3" onClick={handleNext}>
               {currentIndex + 1 >= total ? "Završi kviz" : "Sljedeće pitanje"}
-            </button>
+            </Button>
           </div>
         )}
       </div>

@@ -21,11 +21,11 @@ export default async function TajwidLessonsPage() {
         </p>
       </header>
 
-      <section className="grid gap-4 sm:gap-5">
+      <ol className="border-b border-line">
         {lessons.map((lesson, index) => (
           <TajwidLessonCard key={lesson.id} lesson={lesson} index={index} />
         ))}
-      </section>
+      </ol>
     </div>
   );
 }

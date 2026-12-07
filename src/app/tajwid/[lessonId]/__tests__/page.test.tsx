@@ -134,16 +134,32 @@ describe("Tajwid lesson detail page", () => {
   });
 });
 
-describe("Tajwid lesson pager", () => {
-  it("links the previous lesson without arrow characters", async () => {
+describe("Tajwid lesson end navigation", () => {
+  it("ends with the neighbouring lessons and the whole list", async () => {
     const { container } = await renderLesson();
-    expect(screen.getByRole("link", { name: "Prethodna: Uvod u tedžvid" })).toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Susjedne lekcije" });
+    const links = within(nav).getAllByRole("link");
+    // The mock lesson is the last of two: a previous lesson and the list, no next one.
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/tajwid/uvod-tajwid", "/tajwid"]);
+    expect(links[0]).toHaveTextContent("Prethodna lekcija");
+    expect(links[0]).toHaveTextContent("Uvod u tedžvid");
+    expect(links[1]).toHaveTextContent("Sve lekcije");
     expect(container.textContent).not.toMatch(/[←→↗]/);
   });
 
-  it("keeps the back-to-top button's column free below md", async () => {
+  it("comes after the summary, as the last thing of the lesson", async () => {
     await renderLesson();
-    expect(screen.getByRole("contentinfo")).toHaveClass("max-md:pr-16");
+    const summary = screen.getByRole("heading", { level: 2, name: "Sažetak" });
+    const nav = screen.getByRole("navigation", { name: "Susjedne lekcije" });
+    expect(summary.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("has no pill links and no shouting kicker", async () => {
+    const { container } = await renderLesson();
+    expect(container.querySelectorAll("a.rounded-full")).toHaveLength(0);
+    const kicker = screen.getByText("Tedžvid lekcija");
+    expect(kicker.className).not.toMatch(/uppercase/);
+    expect(container.querySelector("footer")).toBeNull();
   });
 });
 

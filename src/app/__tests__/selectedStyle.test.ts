@@ -30,6 +30,7 @@ const ALLOWED: Record<string, string> = {
   "components/pwa/InstallPrompt.tsx": "icon tile on the accent wash, not a choice",
   "components/names/NameRow.tsx": "a row that plays: pressed while its name sounds, with the reader's highlight; not a choice",
   "components/tajwid/LessonSections.tsx": "note box on the accent wash, not a choice",
+  "components/tajwid/TajwidQuiz.tsx": "the result box on the accent wash, not a choice (the right answer uses SELECTED_CLASSES)",
   "components/settings/SettingsPanel.tsx": "the all-downloaded note on the accent wash, not a choice",
 };
 
@@ -37,7 +38,6 @@ const LEGACY = [
   "components/bookmarks/BookmarksContent.tsx",
   "components/surahs/SurahListItem.tsx",
   "components/surahs/SurahsPageContent.tsx",
-  "components/tajwid/TajwidQuiz.tsx",
 ];
 
 function sourceFiles(dir: string): string[] {
