@@ -26,7 +26,7 @@ export function DailyDuaSection() {
     <section aria-labelledby="daily-dua-heading">
       <h2
         id="daily-dua-heading"
-        className="text-lg font-semibold tracking-tight text-ink md:text-xl"
+        className="text-xl font-bold leading-tight text-ink"
       >
         Dova dana
       </h2>

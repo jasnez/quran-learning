@@ -64,3 +64,59 @@ describe("THEME_INIT_SCRIPT (inline theme script in <head>)", () => {
     expect(document.documentElement.getAttribute("data-arabic-font")).toBe("naskh");
   });
 });
+
+// The home page has both variants in its static HTML; this attribute picks the returning one
+// before the first paint (Phase 4, D6), so someone who comes back never sees the intro first.
+describe("THEME_INIT_SCRIPT: data-has-progress", () => {
+  const PROGRESS_KEY = "quran-learning-progress";
+  const html = document.documentElement;
+  const progress = (state: object) => localStorage.setItem(PROGRESS_KEY, JSON.stringify({ state, version: 0 }));
+
+  beforeEach(() => {
+    localStorage.clear();
+    html.removeAttribute("data-has-progress");
+    html.removeAttribute("data-theme");
+  });
+
+  it("uses the progress store's storage key", async () => {
+    const { PROGRESS_STORAGE_KEY } = await import("@/store/progressStore");
+    expect(PROGRESS_STORAGE_KEY).toBe(PROGRESS_KEY);
+    expect(THEME_INIT_SCRIPT).toContain(`'${PROGRESS_KEY}'`);
+  });
+
+  it("sets the attribute when a last position is stored", () => {
+    progress({ lastSurahNumber: 67, lastAyahNumber: 12 });
+    run();
+    expect(html.hasAttribute("data-has-progress")).toBe(true);
+  });
+
+  it("does not set it for progress without a position", () => {
+    progress({ lastSurahNumber: 0, totalListeningTimeMs: 5000 });
+    run();
+    expect(html.hasAttribute("data-has-progress")).toBe(false);
+  });
+
+  it("does not set it for empty or broken storage, and does not throw", () => {
+    run();
+    expect(html.hasAttribute("data-has-progress")).toBe(false);
+    localStorage.setItem(PROGRESS_KEY, "{not json");
+    expect(run).not.toThrow();
+    expect(html.hasAttribute("data-has-progress")).toBe(false);
+    localStorage.setItem(PROGRESS_KEY, "null");
+    expect(run).not.toThrow();
+    expect(html.hasAttribute("data-has-progress")).toBe(false);
+  });
+
+  it("still sets the theme and font when the progress is broken, and the attribute when the settings are", () => {
+    localStorage.setItem(KEY, JSON.stringify({ state: { theme: "sepia", arabicFontStyle: "uthmanic" } }));
+    localStorage.setItem(PROGRESS_KEY, "{not json");
+    run();
+    expect(html.getAttribute("data-theme")).toBe("sepia");
+    expect(html.getAttribute("data-arabic-font")).toBe("uthmanic");
+
+    localStorage.setItem(KEY, "{not json");
+    progress({ lastSurahNumber: 1 });
+    run();
+    expect(html.hasAttribute("data-has-progress")).toBe(true);
+  });
+});

@@ -26,6 +26,7 @@ const ROUTES = [
   "/surah/1",
   "/surah/36",
   "/juz/30",
+  "/learn",
   "/learn/36",
   "/learn/1",
   "/bookmarks",
@@ -127,7 +128,8 @@ for (const route of ROUTES) {
           const page = await context.newPage();
           await page.goto(route, { waitUntil: "load" });
           await page.waitForLoadState("networkidle");
-          await expect(page.locator("h1").first()).toBeVisible();
+          // The visible one: home and /learn hold a second variant that CSS hides (data-home).
+          await expect(page.locator("h1:visible").first()).toBeVisible();
           // The stored theme must have reached the document, or the run proves nothing.
           await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 

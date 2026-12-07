@@ -1,5 +1,42 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AYAH_FORMS, SURAH_FORMS, formatCount, formatNumber, formatTimeAgo, relativePhrase } from "../format";
+import {
+  AYAH_FORMS,
+  FINISHED_FORMS,
+  SURAH_FORMS,
+  formatCount,
+  formatLongDate,
+  formatNumber,
+  formatTimeAgo,
+  relativePhrase,
+} from "../format";
+
+describe("FINISHED_FORMS", () => {
+  it.each([
+    [0, "0 završenih"],
+    [1, "1 završena"],
+    [2, "2 završene"],
+    [4, "4 završene"],
+    [5, "5 završenih"],
+    [21, "21 završena"],
+    [114, "114 završenih"],
+  ])("%i finished surahs -> %s", (n, expected) => expect(formatCount(n, FINISHED_FORMS)).toBe(expected));
+});
+
+describe("formatLongDate", () => {
+  it("says the day of the week, the day and the month", () => {
+    expect(formatLongDate(new Date(2026, 10, 25))).toBe("srijeda, 25. novembar");
+    expect(formatLongDate(new Date(2027, 0, 1))).toBe("petak, 1. januar");
+  });
+
+  // The names are ours (Chrome has no Bosnian data); Node's full ICU says whether they are right.
+  it("agrees with ICU's Bosnian names for every day of a year", () => {
+    const icu = new Intl.DateTimeFormat("bs", { weekday: "long", day: "numeric", month: "long" });
+    for (let day = 1; day <= 365; day += 1) {
+      const date = new Date(2027, 0, day, 12);
+      expect(formatLongDate(date)).toBe(icu.format(date));
+    }
+  });
+});
 
 describe("formatNumber", () => {
   it("groups thousands with a dot and uses a decimal comma", () => {

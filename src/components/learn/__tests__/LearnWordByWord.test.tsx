@@ -141,7 +141,7 @@ beforeEach(() => {
 });
 
 function article() {
-  return screen.getByRole("region", { name: "Trenutni ajet" });
+  return screen.getByRole("article");
 }
 
 describe("LearnModeContent word-by-word", () => {

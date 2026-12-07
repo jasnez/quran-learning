@@ -295,32 +295,24 @@ describe("Header", () => {
     }
   });
 
-  it("names the Učenje menu button after what it holds", () => {
+  // Phase 4, D7: the two dropdowns are gone; their targets are on /learn and /duas.
+  it("has plain links Sure, Učenje, Dove and Napredak, in that order", () => {
     render(<SettingsOpenProvider><Header /></SettingsOpenProvider>);
-    expect(
-      screen.getByRole("button", { name: "Učenje: tedžvid, harfovi i Allahova imena" })
-    ).toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Glavna navigacija" });
+    const links = [...nav.querySelectorAll("a")].filter((a) => a.textContent);
+    expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["Sure", "/surahs"],
+      ["Učenje", "/learn"],
+      ["Dove", "/duas"],
+      ["Napredak", "/progress"],
+    ]);
   });
 
-  it("Učenje dropdown offers lessons and names but not the quiz, which is hidden for now", async () => {
+  it("has no dropdown: the only button that expands is settings", () => {
     render(<SettingsOpenProvider><Header /></SettingsOpenProvider>);
-    const ucenjeBtn = screen.getByRole("button", { name: /učenje/i });
-    const user = (await import("@testing-library/user-event")).default.setup();
-    await user.click(ucenjeBtn);
-    expect(screen.getByRole("link", { name: /tedžvid lekcije/i })).toHaveAttribute("href", "/tajwid");
-    expect(screen.getByRole("link", { name: /allahova lijepa imena/i })).toHaveAttribute("href", "/names");
-    expect(screen.getByRole("link", { name: /harfovi i izgovor/i })).toHaveAttribute("href", "/harfovi");
+    const expanding = screen.getAllByRole("button").filter((b) => b.hasAttribute("aria-expanded"));
+    expect(expanding.map((b) => b.getAttribute("aria-label"))).toEqual(["Postavke"]);
     expect(screen.queryByRole("link", { name: /kviz/i })).not.toBeInTheDocument();
-  });
-
-  it("has Kur'anske dove dropdown with category links", async () => {
-    render(<SettingsOpenProvider><Header /></SettingsOpenProvider>);
-    const duasBtns = screen.getAllByRole("button", { name: /kur'anske dove/i });
-    expect(duasBtns.length).toBeGreaterThanOrEqual(1);
-    const user = (await import("@testing-library/user-event")).default.setup();
-    await user.click(duasBtns[0]);
-    expect(screen.getByRole("link", { name: /rabbena dove/i })).toHaveAttribute("href", "/duas/rabbana");
-    expect(screen.getByRole("link", { name: /za oprost/i })).toHaveAttribute("href", "/duas/forgiveness");
   });
 
   it("has Search link", () => {
@@ -456,19 +448,18 @@ describe("MobileNav", () => {
     expect(nav).toBeInTheDocument();
   });
 
-  it("includes Početna, Sure, Učenje, Dove and Više (search stays in header; bookmarks/settings/napredak moved into Više)", () => {
+  it("includes Početna, Sure, Učenje, Dove and Više (search, bookmarks, progress and settings are in Više)", () => {
     render(<SettingsOpenProvider><MobileNav /></SettingsOpenProvider>);
     expect(screen.getByRole("link", { name: /početna/i })).toHaveAttribute("href", "/");
     expect(screen.getByRole("link", { name: /^sure$/i })).toHaveAttribute("href", "/surahs");
-    expect(screen.getByRole("link", { name: /učenje/i })).toHaveAttribute("href", "/learn/1");
+    expect(screen.getByRole("link", { name: /učenje/i })).toHaveAttribute("href", "/learn");
     expect(screen.getByRole("link", { name: /^dove$/i })).toHaveAttribute("href", "/duas");
     expect(screen.getByRole("button", { name: /više/i })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /napredak/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /pretraga/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /označeno/i })).not.toBeInTheDocument();
   });
 
-  it("Više button opens a list with Bookmarks, Napredak, Postavke and Tedžvid lekcije, without the hidden quiz", async () => {
+  it("Više button opens a list with Sačuvani ajeti, Napredak and Postavke, without the learning links", async () => {
     render(<SettingsOpenProvider><MobileNav /></SettingsOpenProvider>);
     const moreBtn = screen.getByRole("button", { name: /više/i });
     expect(screen.queryByRole("list", { name: /više opcija/i })).not.toBeInTheDocument();
@@ -479,7 +470,8 @@ describe("MobileNav", () => {
     expect(screen.getByRole("link", { name: /napredak/i })).toHaveAttribute("href", "/progress");
     expect(screen.getByRole("button", { name: /postavke/i })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /kviz/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /tedžvid lekcije/i })).toHaveAttribute("href", "/tajwid");
-    expect(screen.getByRole("link", { name: /harfovi i izgovor/i })).toHaveAttribute("href", "/harfovi");
+    expect(screen.queryByRole("link", { name: /tedžvid lekcije/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /harfovi i izgovor/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /allahova lijepa imena/i })).not.toBeInTheDocument();
   });
 });

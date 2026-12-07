@@ -168,6 +168,7 @@ html[data-arabic-font="naskh"] {
   --bar-header: 3rem;
   --bar-nav: 3.5rem;
   --bar-player: 4rem;
+  --bar-learn: 6.5rem;
   --bar-nav-now: 0px;
   --bar-player-now: 0px;
   --bars-bottom: calc(var(--bar-nav-now) + var(--bar-player-now) + env(safe-area-inset-bottom, 0px));
@@ -201,6 +202,29 @@ html[data-arabic-font="naskh"] {
 
 :root[data-has-audio] {
   --bar-player-now: var(--bar-player);
+}
+
+/*
+ * On the learning screen the learn bar takes the player bar's place (the player hides its own).
+ * After the player's rules, so the taller bar counts also while audio is loaded. The attribute
+ * is set by LearnBar, again for browsers without :has().
+ */
+:root:has([data-learn-bar]) {
+  --bar-player-now: var(--bar-learn);
+}
+
+:root[data-has-learn-bar] {
+  --bar-player-now: var(--bar-learn);
+}
+
+/*
+ * Home has both variants in its static HTML (Phase 4, D6). The inline script in <head> sets
+ * data-has-progress before the first paint when a last position is stored, so someone who comes
+ * back never sees the intro first.
+ */
+html[data-has-progress] [data-home="first"],
+html:not([data-has-progress]) [data-home="returning"] {
+  display: none;
 }
 
 @utility z-sticky {

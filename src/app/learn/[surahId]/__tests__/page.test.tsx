@@ -111,12 +111,14 @@ beforeEach(() => {
 });
 
 describe("Learn Mode page", () => {
-  it("shows surah name at top", async () => {
+  // The surah's name and the way back are in the app header (headerReader.test.tsx); the page
+  // itself keeps only a heading for screen readers.
+  it("names the surah in the page's heading, for screen readers", async () => {
     const Page = await LearnPage({ params: Promise.resolve({ surahId: "1" }) });
     render(Page);
-    expect(screen.getByText("الفاتحة")).toBeInTheDocument();
-    const latinNames = screen.getAllByText(/Al-Fatihah|Al-Fatiha/);
-    expect(latinNames.length).toBeGreaterThanOrEqual(1);
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1).toHaveTextContent(/Učenje: Al-Fatihah?/);
+    expect(h1).toHaveClass("sr-only");
   });
 
   it("shows ayah X of Y indicator", async () => {
@@ -125,11 +127,10 @@ describe("Learn Mode page", () => {
     expect(screen.getByText(/1\s*\/\s*2|ayah\s*1\s*of\s*2|ajet\s*1\s*od\s*2/i)).toBeInTheDocument();
   });
 
-  it("has close/back button linking to surah reader", async () => {
+  it("has no close link of its own: the app header's back link opens the reader", async () => {
     const Page = await LearnPage({ params: Promise.resolve({ surahId: "1" }) });
     render(Page);
-    const backLink = screen.getByRole("link", { name: /zatvori|nazad|close|back/i });
-    expect(backLink).toHaveAttribute("href", "/surah/1");
+    expect(screen.queryByRole("link", { name: /zatvori|nazad/i })).not.toBeInTheDocument();
   });
 
   it("shows one ayah Arabic text only (no list of ayahs)", async () => {
@@ -260,21 +261,31 @@ describe("Learn Mode page", () => {
     expect(screen.getByRole("button", { name: /ponavljanje/i })).toBeInTheDocument();
   });
 
-  it("on first surah (1) shows link to next sura only", async () => {
+  // The neighbouring surahs come after the last ayah (the mock surah has two ayahs).
+  it("shows no links to other surahs before the last ayah", async () => {
+    const Page = await LearnPage({ params: Promise.resolve({ surahId: "2" }) });
+    render(Page);
+    expect(document.querySelector('a[href^="/learn/"]')).not.toBeInTheDocument();
+  });
+
+  it("at the last ayah of the first surah (1) links to the next surah only", async () => {
+    playerState.currentAyahId = "1:2";
     const Page = await LearnPage({ params: Promise.resolve({ surahId: "1" }) });
     render(Page);
     expect(document.querySelector('a[href="/learn/2"]')).toBeInTheDocument();
     expect(document.querySelector('a[href="/learn/0"]')).not.toBeInTheDocument();
   });
 
-  it("on middle surah (2) shows links to previous and next sura", async () => {
+  it("at the last ayah of a middle surah (2) links to the previous and the next surah", async () => {
+    playerState.currentAyahId = "1:2";
     const Page = await LearnPage({ params: Promise.resolve({ surahId: "2" }) });
     render(Page);
     expect(document.querySelector('a[href="/learn/1"]')).toBeInTheDocument();
     expect(document.querySelector('a[href="/learn/3"]')).toBeInTheDocument();
   });
 
-  it("on last surah (114) shows link to previous sura only", async () => {
+  it("at the last ayah of the last surah (114) links to the previous surah only", async () => {
+    playerState.currentAyahId = "1:2";
     const Page = await LearnPage({ params: Promise.resolve({ surahId: "114" }) });
     render(Page);
     expect(document.querySelector('a[href="/learn/113"]')).toBeInTheDocument();

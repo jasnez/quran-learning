@@ -17,6 +17,9 @@ export type PluralForms = Readonly<{ one: string; few: string; other: string }>;
 
 export const AYAH_FORMS: PluralForms = { one: "ajet", few: "ajeta", other: "ajeta" };
 export const SURAH_FORMS: PluralForms = { one: "sura", few: "sure", other: "sura" };
+export const LESSON_FORMS: PluralForms = { one: "lekcija", few: "lekcije", other: "lekcija" };
+/** After a count of surahs: "1 završena", "4 završene", "5 završenih". */
+export const FINISHED_FORMS: PluralForms = { one: "završena", few: "završene", other: "završenih" };
 
 const pluralRules = new Intl.PluralRules([...LOCALES]);
 
@@ -41,6 +44,29 @@ export function formatNumber(n: number): string {
 /** "1 ajet", "2 ajeta", "1.234 ajeta". */
 export function formatCount(n: number, forms: PluralForms): string {
   return `${formatNumber(n)} ${pluralForm(n, forms)}`;
+}
+
+// Our own names: Chrome and Edge have no Bosnian date data either. format.test.ts checks them
+// against Node's full ICU.
+const WEEKDAYS = ["nedjelja", "ponedjeljak", "utorak", "srijeda", "četvrtak", "petak", "subota"] as const;
+const MONTHS = [
+  "januar",
+  "februar",
+  "mart",
+  "april",
+  "maj",
+  "juni",
+  "juli",
+  "august",
+  "septembar",
+  "oktobar",
+  "novembar",
+  "decembar",
+] as const;
+
+/** "srijeda, 25. novembar", in the date's own (local) time. */
+export function formatLongDate(date: Date): string {
+  return `${WEEKDAYS[date.getDay()]}, ${date.getDate()}. ${MONTHS[date.getMonth()]}`;
 }
 
 type TimeUnit = "minute" | "hour" | "day" | "week" | "month" | "year";

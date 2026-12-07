@@ -29,7 +29,7 @@ function isCommentLine(line: string): boolean {
 // Owner decisions of 2026-11-19: the app's Latin line is called "transkripcija", the tajwid rules
 // Medd, Gunne, Ihfa and Kalkala, and "Selam!" / "Mašallah!" appear in exactly three files.
 const SELAM_MASALLAH_FILES = [
-  "components/home/ContinueLearningSection.tsx",
+  "components/home/HomeGreeting.tsx",
   "components/learn/LearnModeContent.tsx",
   "components/tajwid/TajwidQuiz.tsx",
 ];
