@@ -1,4 +1,5 @@
 import { getAllSurahs } from "@/lib/data";
+import { getAllTajwidLessons } from "@/data/tajwid-lessons";
 import { ProgressContent } from "@/components/progress/ProgressContent";
 
 export const metadata = {
@@ -7,11 +8,11 @@ export const metadata = {
 };
 
 export default async function ProgressPage() {
-  const surahs = await getAllSurahs();
+  const [surahs, lessons] = await Promise.all([getAllSurahs(), getAllTajwidLessons()]);
 
   return (
-    <article className="mx-auto max-w-6xl">
-      <ProgressContent surahs={surahs} />
+    <article className="mx-auto max-w-[42rem]">
+      <ProgressContent surahs={surahs} lessonSlugs={lessons.map((lesson) => lesson.slug)} />
     </article>
   );
 }
