@@ -26,8 +26,12 @@ export function PathSteps({ steps }: { steps: PathStep[] }) {
               {step.done ? <Check className="h-4 w-4" strokeWidth={2.5} /> : index + 1}
             </span>
             <span>{step.label}</span>{" "}
-            {/* Two lines of room: the list keeps its height when the words change after hydration. */}
-            <span className="min-h-[2.5em] font-normal leading-tight text-ink-muted">{step.text}</span>
+            {/* The words change after hydration ("5 lekcija" becomes "2 od 5 lekcija"). Their box
+                has two lines of room and the step's whole width, so it never moves; the words are
+                keyed, so they are replaced rather than re-centered in place. */}
+            <span data-step-text className="block min-h-[2.5em] w-full font-normal leading-tight text-ink-muted">
+              <span key={step.text}>{step.text}</span>
+            </span>
           </Link>
         </li>
       ))}
