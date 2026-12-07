@@ -4,6 +4,7 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { DailyDuaSection } from "../DailyDuaSection";
 import { getDailyDua } from "@/lib/duas/dailyDua";
 
@@ -76,5 +77,20 @@ describe("DailyDuaSection", () => {
     expect(vi.mocked(getDailyDua)).toHaveBeenCalledWith([
       expect.objectContaining({ id: "23:97-98", ayahNumber: 97, ayahEnd: 98 }),
     ]);
+  });
+});
+
+// The dua of the day is picked on the client, and its height is not known before. The static
+// HTML holds a placeholder tall enough that nothing under it is on the first screen, so the
+// rest of the home page does not jump when the dua arrives (measured in tests/e2e/home.spec.ts).
+describe("DailyDuaSection placeholder", () => {
+  it("is in the static HTML, tall, and hidden from screen readers", () => {
+    const html = renderToString(<DailyDuaSection />);
+    const box = document.createElement("div");
+    box.innerHTML = html;
+    const placeholder = box.querySelector('[data-testid="daily-dua-placeholder"]')!;
+    expect(placeholder).toHaveClass("min-h-[24rem]", "rounded-card");
+    expect(placeholder).toHaveAttribute("aria-hidden", "true");
+    expect(box.querySelector("article")).toBeNull();
   });
 });

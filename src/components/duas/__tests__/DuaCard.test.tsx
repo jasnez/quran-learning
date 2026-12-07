@@ -112,9 +112,9 @@ describe("DuaCard", () => {
     expect(links[0]).toHaveAttribute("href", "/surah/2?ayah=201");
   });
 
-  it("labels as from Quran (dova iz Kur'ana or similar)", () => {
+  it("says where the dua is from: the citation of its ayah", () => {
     render(<DuaCard dua={mockDua} />);
-    const els = screen.getAllByText(/Dova iz Kur/i);
+    const els = screen.getAllByText("Kur'an 2:201");
     expect(els.length).toBeGreaterThanOrEqual(1);
   });
 
@@ -141,5 +141,42 @@ describe("DuaCard", () => {
     const links = screen.getAllByRole("link", { name: /Kur'an\s+3:191[–-]194/i });
     expect(links.length).toBeGreaterThanOrEqual(1);
     expect(links[0]).toHaveAttribute("href", "/surah/3?ayah=191");
+  });
+});
+
+// Phase 4, D10: a dua is the same ayah block as everywhere else, in a card.
+describe("DuaCard as the shared ayah block", () => {
+  it("is a card with the Arabic first and right aligned, then the transcription, then the translation", () => {
+    render(<DuaCard dua={mockDua} />);
+    const card = screen.getByRole("article");
+    expect(card).toHaveClass("rounded-card", "border", "border-line", "bg-surface");
+    const arabic = screen.getByText(mockDua.arabic);
+    expect(arabic).toHaveAttribute("lang", "ar");
+    expect(arabic).toHaveAttribute("dir", "rtl");
+    expect(arabic).toHaveClass("text-right");
+    const transliteration = card.querySelector('[data-ayah-part="transliteration"]')!;
+    const translation = card.querySelector('[data-ayah-part="translation"]')!;
+    expect(transliteration).toHaveTextContent(mockDua.transliteration);
+    expect(translation).toHaveTextContent(mockDua.translationBosnian);
+    expect(translation).toHaveClass("text-left");
+    expect(arabic.compareDocumentPosition(transliteration) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(transliteration.compareDocumentPosition(translation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("has no label above the text and does not shout", () => {
+    const { container } = render(<DuaCard dua={mockDua} />);
+    expect(screen.queryByText("Dova iz Kur'ana")).not.toBeInTheDocument();
+    expect(container.innerHTML).not.toMatch(/uppercase|rounded-2xl/);
+  });
+
+  it("keeps the play button's name and gives it a 44 px target", () => {
+    render(<DuaCard dua={mockDua} />);
+    const play = screen.getByRole("button", { name: "Slušaj dovu, Kur'an 2:201" });
+    expect(play).toHaveClass("h-11", "w-11");
+  });
+
+  it("keeps the citation as a link to the ayah in the reader", () => {
+    render(<DuaCard dua={mockDua} />);
+    expect(screen.getByRole("link", { name: "Kur'an 2:201" })).toHaveAttribute("href", "/surah/2?ayah=201");
   });
 });

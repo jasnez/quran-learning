@@ -39,7 +39,7 @@ describe("Duas page", () => {
     render(Page);
     const rabbanaHeadings = screen.getAllByRole("heading", { name: /Rabbena dove/i });
     expect(rabbanaHeadings.length).toBeGreaterThanOrEqual(1);
-    const labels = screen.getAllByText(/Dova iz Kur'an/i);
+    const labels = screen.getAllByRole("link", { name: /^Kur'an \d+:\d+/ });
     expect(labels.length).toBeGreaterThanOrEqual(1);
   });
 
