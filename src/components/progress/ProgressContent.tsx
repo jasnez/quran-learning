@@ -8,6 +8,7 @@ import { useProgressStore } from "@/store/progressStore";
 import { formatNumber } from "@/lib/format";
 import { formatListeningTime } from "@/lib/formatListeningTime";
 import { ayahsDoneCount } from "@/lib/progress/ayahsDone";
+import { useMounted } from "@/lib/useMounted";
 import { FilterChip } from "@/components/ui";
 import { HatmaGrid } from "./HatmaGrid";
 import { MyPath } from "./MyPath";
@@ -34,12 +35,19 @@ type ProgressContentProps = {
  * /progress (Phase 4, D9): "Tvoj put", one line of totals, the surahs as list rows, and the
  * hatma. An ayah counts when it was read or heard; the numbers are computed from the stored
  * progress when shown, and nothing new is stored.
+ *
+ * Everything under "Tvoj put" follows the stored progress (the totals line is there or not, the
+ * default filter decides whether the list has 114 rows or two), and the build cannot know it. So
+ * that part is not in the static HTML: a box keeps its room, tall enough to hold the footer under
+ * the screen's edge, and the real content replaces it after hydration. With all 114 rows in the
+ * static HTML a return visit saw them collapse and the hatma jump up (layout shift 0.59).
  */
 export function ProgressContent({ surahs, lessonSlugs }: ProgressContentProps) {
   // Null until the reader picks a filter: then the default follows the progress.
   const [chosenFilter, setChosenFilter] = useState<FilterKind | null>(null);
   const [sort, setSort] = useState<SortKind>("surah");
   const sortId = useId();
+  const mounted = useMounted();
 
   const progressMap = useProgressStore((s) => s.surahProgressMap);
   const totalTimeMs = useProgressStore((s) => s.totalListeningTimeMs);
@@ -89,7 +97,9 @@ export function ProgressContent({ surahs, lessonSlugs }: ProgressContentProps) {
         </div>
       </section>
 
-      {hasAnyProgress && (
+      {!mounted && <div data-progress-pending aria-hidden="true" className="min-h-[calc(100dvh-16rem)]" />}
+
+      {mounted && hasAnyProgress && (
         <p data-progress-totals className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.9375rem] text-ink-muted">
           <span>Započete sure: {formatNumber(startedCount)}</span>{" "}
           <span aria-hidden="true">·</span>{" "}
@@ -99,71 +109,75 @@ export function ProgressContent({ surahs, lessonSlugs }: ProgressContentProps) {
         </p>
       )}
 
-      <section aria-labelledby="progress-surahs-heading">
-        <h2 id="progress-surahs-heading" className={H2}>
-          Sure
-        </h2>
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3">
-          <div role="group" aria-label="Filter sura" className="flex flex-wrap gap-2">
-            {FILTERS.map(({ kind, label }) => (
-              <FilterChip key={kind} pressed={filter === kind} onToggle={() => setChosenFilter(kind)}>
-                {label}
-              </FilterChip>
-            ))}
-          </div>
-          <div className="flex items-center gap-2">
-            <label htmlFor={sortId} className="text-sm text-ink-muted">
-              Redoslijed
-            </label>
-            <select
-              id={sortId}
-              value={sort}
-              onChange={(e) => setSort(e.target.value as SortKind)}
-              className="h-9 rounded-control border border-line-strong bg-surface px-3 text-sm text-ink"
-            >
-              <option value="surah">Po redu u Kur&apos;anu</option>
-              <option value="progress">Po napretku</option>
-              <option value="lastAccessed">Nedavno otvorene</option>
-            </select>
-          </div>
-        </div>
-
-        <ul aria-labelledby="progress-surahs-heading" className="mt-3 border-b border-line">
-          {rows.map(({ surah, done, total }) => (
-            <li key={surah.id}>
-              <Link
-                href={`/surah/${surah.surahNumber}`}
-                className="flex min-h-14 items-center gap-3 border-t border-line py-2 transition-colors duration-press ease-standard hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
+      {mounted && (
+        <section aria-labelledby="progress-surahs-heading">
+          <h2 id="progress-surahs-heading" className={H2}>
+            Sure
+          </h2>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3">
+            <div role="group" aria-label="Filter sura" className="flex flex-wrap gap-2">
+              {FILTERS.map(({ kind, label }) => (
+                <FilterChip key={kind} pressed={filter === kind} onToggle={() => setChosenFilter(kind)}>
+                  {label}
+                </FilterChip>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              <label htmlFor={sortId} className="text-sm text-ink-muted">
+                Redoslijed
+              </label>
+              <select
+                id={sortId}
+                value={sort}
+                onChange={(e) => setSort(e.target.value as SortKind)}
+                className="h-9 rounded-control border border-line-strong bg-surface px-3 text-sm text-ink"
               >
-                <span className="w-7 shrink-0 text-[0.8125rem] tabular-nums text-ink-muted" aria-hidden="true">
-                  {surah.surahNumber}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold text-ink">{surah.nameLatin}</span>{" "}
-                  <span className="block text-sm tabular-nums text-ink-muted">
-                    {formatNumber(done)} od {formatNumber(total)} ajeta
-                  </span>
-                </span>{" "}
-                {total > 0 && done >= total && (
-                  <span data-surah-done className="flex shrink-0 items-center gap-1 text-sm font-semibold text-success-text">
-                    <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-                    <span>Završeno</span>
-                  </span>
-                )}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+                <option value="surah">Po redu u Kur&apos;anu</option>
+                <option value="progress">Po napretku</option>
+                <option value="lastAccessed">Nedavno otvorene</option>
+              </select>
+            </div>
+          </div>
 
-      <section aria-labelledby="progress-hatma-heading">
-        <h2 id="progress-hatma-heading" className={H2}>
-          Hatma
-        </h2>
-        <div className="mt-3">
-          <HatmaGrid map={progressMap} />
-        </div>
-      </section>
+          <ul aria-labelledby="progress-surahs-heading" className="mt-3 border-b border-line">
+            {rows.map(({ surah, done, total }) => (
+              <li key={surah.id}>
+                <Link
+                  href={`/surah/${surah.surahNumber}`}
+                  className="flex min-h-14 items-center gap-3 border-t border-line py-2 transition-colors duration-press ease-standard hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
+                >
+                  <span className="w-7 shrink-0 text-[0.8125rem] tabular-nums text-ink-muted" aria-hidden="true">
+                    {surah.surahNumber}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-ink">{surah.nameLatin}</span>{" "}
+                    <span className="block text-sm tabular-nums text-ink-muted">
+                      {formatNumber(done)} od {formatNumber(total)} ajeta
+                    </span>
+                  </span>{" "}
+                  {total > 0 && done >= total && (
+                    <span data-surah-done className="flex shrink-0 items-center gap-1 text-sm font-semibold text-success-text">
+                      <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+                      <span>Završeno</span>
+                    </span>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {mounted && (
+        <section aria-labelledby="progress-hatma-heading">
+          <h2 id="progress-hatma-heading" className={H2}>
+            Hatma
+          </h2>
+          <div className="mt-3">
+            <HatmaGrid map={progressMap} />
+          </div>
+        </section>
+      )}
     </div>
   );
 }

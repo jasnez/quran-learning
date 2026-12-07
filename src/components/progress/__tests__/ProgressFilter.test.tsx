@@ -9,6 +9,7 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 import surahs from "@/data/surahs.json";
 import type { SurahSummary } from "@/types/quran";
 import { useProgressStore, type SurahProgress } from "@/store/progressStore";
@@ -100,5 +101,41 @@ describe("progress filter", () => {
     expect(rows()).toHaveLength(112);
     await user.click(chip("Sve"));
     expect(rows()).toHaveLength(114);
+  });
+});
+
+// The build cannot know the progress. If the static HTML held all 114 rows, a return visit
+// would see them collapse to the started ones and the hatma jump up (layout shift 0.59 on a
+// phone, measured). So the part that follows the progress is not in the static HTML; a box
+// keeps its room until hydration.
+describe("progress page before hydration", () => {
+  const staticHtml = () => {
+    const box = document.createElement("div");
+    box.innerHTML = renderToString(<ProgressContent surahs={allSurahs} lessonSlugs={["uvod-tajwid"]} />);
+    return box;
+  };
+
+  it("has the heading and Tvoj put, and room kept for the rest", () => {
+    const html = staticHtml();
+    expect(html.querySelector("h1")).toHaveTextContent("Napredak");
+    expect(html.querySelector("#progress-path-heading")).toHaveTextContent("Tvoj put");
+    const pending = html.querySelector("[data-progress-pending]");
+    expect(pending).not.toBeNull();
+    expect(pending).toHaveAttribute("aria-hidden", "true");
+    expect(pending).toBeEmptyDOMElement();
+  });
+
+  it("has no surah list, no filter and no hatma yet", () => {
+    const html = staticHtml();
+    expect(html.querySelector('ul[aria-labelledby="progress-surahs-heading"]')).toBeNull();
+    expect(html.querySelector('[aria-label="Filter sura"]')).toBeNull();
+    expect(html.querySelector('ol[aria-label="Hatma"]')).toBeNull();
+  });
+
+  it("after hydration the box is gone and the rest is there", () => {
+    renderPage();
+    expect(document.querySelector("[data-progress-pending]")).toBeNull();
+    expect(rows()).toHaveLength(114);
+    expect(screen.getByRole("list", { name: "Hatma" })).toBeInTheDocument();
   });
 });

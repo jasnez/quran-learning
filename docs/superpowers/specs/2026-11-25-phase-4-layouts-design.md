@@ -448,6 +448,8 @@ specified.
   fill for a note or a tile). Its LEGACY list is empty.
 - `SkipPrevIcon` and `SkipNextIcon` live in `ui/icons.tsx` (filled transport shapes Lucide lacks);
   every other icon is Lucide.
+- Lucide's stroke is 1.75 except on small marks, which read thin at that weight: chevrons and
+  close marks are 2, check marks 2.5 to 3.
 
 ### Header and reader (D3, D4, D5)
 
@@ -494,6 +496,10 @@ specified.
 - The default filter on `/progress` is "Zapocete" only when a surah is started and not finished;
   otherwise "Sve". An empty filter result stays an empty list.
 - The totals line on `/progress` shows only when something was done.
+- On `/progress` everything under "Tvoj put" (totals, surah list, hatma) is rendered after
+  hydration; the static HTML keeps an empty box for it. With the 114 rows in the static HTML a
+  return visit saw them collapse to the started ones (layout shift 0.59 on a phone, found in the
+  final review).
 - A name row is named by its content plus ", pusti" (visually hidden), not by an `aria-label`
   (WCAG 2.5.3; axe failed the label). A phone's first screen holds eight names (375 x 812),
   seven at 360 x 740.
