@@ -128,7 +128,7 @@ describe("Progress page", () => {
     const user = userEvent.setup();
     seed();
     await renderPage();
-    await user.click(screen.getByRole("button", { name: "Sve" }));
+    await user.click(screen.getByRole("radio", { name: "Sve" }));
     const list = screen.getByRole("list", { name: "Sure" });
     const rows = within(list).getAllByRole("link");
     expect(rows).toHaveLength(114);
@@ -144,7 +144,7 @@ describe("Progress page", () => {
     const user = userEvent.setup();
     seed();
     await renderPage();
-    await user.click(screen.getByRole("button", { name: "Sve" }));
+    await user.click(screen.getByRole("radio", { name: "Sve" }));
     const rows = within(screen.getByRole("list", { name: "Sure" })).getAllByRole("link");
     expect(rows[0]).toHaveTextContent("7 od 7 ajeta");
     const done = within(rows[0]).getByText("Završeno");
@@ -159,7 +159,7 @@ describe("Progress page", () => {
     const user = userEvent.setup();
     seed();
     await renderPage();
-    await user.click(screen.getByRole("button", { name: "Sve" }));
+    await user.click(screen.getByRole("radio", { name: "Sve" }));
     await user.selectOptions(screen.getByRole("combobox", { name: "Redoslijed" }), "Po napretku");
     const rows = within(screen.getByRole("list", { name: "Sure" })).getAllByRole("link");
     expect(rows.slice(0, 2).map((a) => a.getAttribute("href"))).toEqual(["/surah/1", "/surah/2"]);

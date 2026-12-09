@@ -140,7 +140,8 @@ export function LearnBar({ surah, ayahs, currentIndex }: LearnBarProps) {
               <button
                 type="button"
                 className={`${MAIN_BUTTON} gap-1.5 px-4 text-sm font-semibold`}
-                aria-label="Nastavi na sljedeći ajet"
+                // The seconds shown on the button are part of its name (label in name).
+                aria-label={awaiting.countdown != null ? `Nastavi na sljedeći ajet, ${awaiting.countdown}s` : "Nastavi na sljedeći ajet"}
                 onClick={continueNow}
               >
                 <span className="tabular-nums">{awaiting.countdown != null ? `${awaiting.countdown}s` : "Nastavi"}</span>
@@ -170,7 +171,8 @@ export function LearnBar({ surah, ayahs, currentIndex }: LearnBarProps) {
             <button
               type="button"
               className={`${ICON_BUTTON} ${bookmarked ? "text-accent-text" : "text-ink-muted hover:text-ink"}`}
-              aria-label={bookmarked ? "Ukloni iz sačuvanih" : "Sačuvaj ajet"}
+              // The same names as the reader's save button.
+              aria-label={bookmarked ? `Ukloni ${ayahNumber}. ajet iz sačuvanih` : `Sačuvaj ${ayahNumber}. ajet`}
               onClick={handleBookmark}
             >
               <Bookmark

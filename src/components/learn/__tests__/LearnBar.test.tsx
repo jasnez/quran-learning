@@ -97,7 +97,7 @@ describe("LearnBar: where it is", () => {
 describe("LearnBar: ayah controls", () => {
   it("has previous, play, next and save, each at least 44 px", () => {
     renderBar();
-    for (const name of ["Prethodni ajet", "Sljedeći ajet", "Sačuvaj ajet", "Ponavljanje: isključeno"]) {
+    for (const name of ["Prethodni ajet", "Sljedeći ajet", "Sačuvaj 2. ajet", "Ponavljanje: isključeno"]) {
       expect(button(name)).toHaveClass("h-11", "w-11");
     }
     // The one filled button of the bar, a step larger.
@@ -162,12 +162,13 @@ describe("LearnBar: ayah controls", () => {
     expect(player().isPlaying).toBe(false);
   });
 
-  it("saves the ayah and says so in the button's name", async () => {
+  // The same names as the reader's save button, so the ayah is said (it was "Sačuvaj ajet").
+  it("saves the ayah and says which one, and that it is saved, in the button's name", async () => {
     const user = userEvent.setup();
     renderBar(1);
-    await user.click(button("Sačuvaj ajet"));
+    await user.click(button("Sačuvaj 2. ajet"));
     expect(useBookmarkStore.getState().bookmarks).toHaveLength(1);
-    expect(button("Ukloni iz sačuvanih")).toBeInTheDocument();
+    expect(button("Ukloni 2. ajet iz sačuvanih")).toBeInTheDocument();
   });
 });
 
@@ -178,7 +179,8 @@ describe("LearnBar: between two ayahs", () => {
     setPendingHandler(handler);
     renderBar(1);
     act(() => setAwaiting({ countdown: 3 }));
-    const go = button("Nastavi na sljedeći ajet");
+    // The seconds on the button are in its name too (WCAG 2.5.3, label in name).
+    const go = button("Nastavi na sljedeći ajet, 3s");
     expect(go).toHaveTextContent("3s");
     expect(within(bar()).queryByRole("button", { name: /^Pusti ajet$|^Pauziraj$/ })).not.toBeInTheDocument();
     await user.click(go);

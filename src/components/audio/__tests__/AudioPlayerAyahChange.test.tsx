@@ -92,7 +92,8 @@ describe("AudioPlayer when the ayah changes from outside the player bar", () => 
       usePlayerStore.getState().play(ayahs[0]);
     });
     act(() => audio.onEnded?.());
-    expect(screen.getByRole("button", { name: "Nastavi na sljedeći ajet" })).toBeInTheDocument();
+    // The seconds on the button are in its name too (WCAG 2.5.3, label in name).
+    expect(screen.getByRole("button", { name: "Nastavi na sljedeći ajet, 3s" })).toHaveTextContent("3s");
 
     // Learn mode "Sljedeći ajet" during the countdown.
     act(() => usePlayerStore.getState().goToAyah(ayahs[1]));
@@ -100,7 +101,7 @@ describe("AudioPlayer when the ayah changes from outside the player bar", () => 
 
     expect(usePlayerStore.getState().currentAyahId).toBe("2:2");
     expect(usePlayerStore.getState().isPlaying).toBe(true);
-    expect(screen.queryByRole("button", { name: "Nastavi na sljedeći ajet" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Nastavi na sljedeći ajet/ })).not.toBeInTheDocument();
   });
 
   it("shows the duration of the new ayah while paused, not the previous one", () => {
