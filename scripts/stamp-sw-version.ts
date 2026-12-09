@@ -1,5 +1,6 @@
 /**
- * Writes the Next.js build id into out/sw.js (runs after `next build`, see package.json).
+ * Writes the Next.js build id into sw.js of the export (runs after `next build`, see
+ * package.json), in every folder scripts/export-dirs.ts lists.
  *
  * The browser installs a new service worker only when sw.js changes. Without a per-build
  * value the file stays the same across deploys, its "activate" cleanup never runs, and the
@@ -8,6 +9,7 @@
 import fs from "fs";
 import path from "path";
 import { pathToFileURL } from "url";
+import { exportDirs } from "./export-dirs";
 
 const PLACEHOLDER = "__SW_VERSION__";
 
@@ -24,9 +26,11 @@ export function stampServiceWorker(source: string, version: string): string {
 function main() {
   const root = process.cwd();
   const buildId = fs.readFileSync(path.join(root, ".next", "BUILD_ID"), "utf8").trim();
-  const swPath = path.join(root, "out", "sw.js");
-  fs.writeFileSync(swPath, stampServiceWorker(fs.readFileSync(swPath, "utf8"), buildId));
-  console.log(`Stamped out/sw.js with version ${buildId}`);
+  for (const dir of exportDirs(root)) {
+    const swPath = path.join(dir, "sw.js");
+    fs.writeFileSync(swPath, stampServiceWorker(fs.readFileSync(swPath, "utf8"), buildId));
+    console.log(`Stamped ${path.relative(root, swPath)} with version ${buildId}`);
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

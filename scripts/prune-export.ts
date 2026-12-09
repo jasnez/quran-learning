@@ -1,7 +1,8 @@
 /**
- * Makes the static export smaller (runs after `next build`, see package.json).
+ * Makes the static export smaller (runs after `next build`, see package.json), in every
+ * folder scripts/export-dirs.ts lists.
  *
- * Vercel keeps the whole out/ folder of every preview and production deployment, and the
+ * Vercel keeps the whole export of every preview and production deployment, and the
  * Hobby plan has 10 GB for all of them, so each MB here is stored once per deploy.
  *
  * 1. Removes `__next._full.txt`. Next writes it next to the segment prefetch files of every
@@ -10,11 +11,12 @@
  *    (it fetches `<route>.txt`, `__next._tree.txt` and the segment files). Before anything is
  *    deleted, every copy must equal its route payload and no client chunk may mention
  *    `_full`; otherwise the build fails.
- * 2. Minifies the JSON in out/data (copied from public/data, which stays readable).
+ * 2. Minifies the JSON in data/ (copied from public/data, which stays readable).
  */
 import fs from "fs";
 import path from "path";
 import { pathToFileURL } from "url";
+import { exportDirs } from "./export-dirs";
 
 const FULL_SEGMENT_FILE = "__next._full.txt";
 
@@ -99,15 +101,18 @@ export function minifyJsonFiles(dir: string): { files: number; before: number; a
 const mb = (bytes: number) => `${(bytes / 1048576).toFixed(1)} MB`;
 
 function main() {
-  const outDir = path.join(process.cwd(), "out");
-  const removed = removeFullSegmentCopies(outDir);
-  if (removed.files === 0) {
-    console.warn(`[prune-export] WARN: no ${FULL_SEGMENT_FILE} found; the Next.js export layout may have changed.`);
-  } else {
-    console.log(`[prune-export] Removed ${removed.files} ${FULL_SEGMENT_FILE} copies (${mb(removed.bytes)}).`);
+  const root = process.cwd();
+  for (const dir of exportDirs(root)) {
+    const name = path.relative(root, dir);
+    const removed = removeFullSegmentCopies(dir);
+    if (removed.files === 0) {
+      console.warn(`[prune-export] WARN: no ${FULL_SEGMENT_FILE} found in ${name}; the Next.js export layout may have changed.`);
+    } else {
+      console.log(`[prune-export] ${name}: removed ${removed.files} ${FULL_SEGMENT_FILE} copies (${mb(removed.bytes)}).`);
+    }
+    const json = minifyJsonFiles(path.join(dir, "data"));
+    console.log(`[prune-export] ${name}: minified ${json.files} JSON files in data: ${mb(json.before)} -> ${mb(json.after)}.`);
   }
-  const json = minifyJsonFiles(path.join(outDir, "data"));
-  console.log(`[prune-export] Minified ${json.files} JSON files in out/data: ${mb(json.before)} -> ${mb(json.after)}.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

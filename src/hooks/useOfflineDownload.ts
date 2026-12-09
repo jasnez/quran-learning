@@ -148,7 +148,7 @@ export function useOfflineDownload({
             // Scripts and stylesheets load further files (lazy chunks, fonts).
             const result = await saveForOffline(path, /\.(js|css)$/.test(path));
             if (!result.ok) failedAssets.push(path);
-            else if (result.text) assetQueue.push(...extractStaticRefs(result.text));
+            else if (result.text) assetQueue.push(...extractStaticRefs(result.text, path));
           }
         };
 

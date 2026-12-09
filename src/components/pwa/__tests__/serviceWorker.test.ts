@@ -234,6 +234,39 @@ describe("public/sw.js cleanup on activate", () => {
     );
   });
 
+  it("keeps what the saved pages need on Vercel, where the files are under /_next/static/immutable/", async () => {
+    const shell = await sw.caches.open("quran-shell-v1");
+    const staticCache = await sw.caches.open("quran-static-v1");
+    await shell.put(
+      ORIGIN + "/surah/1",
+      html(
+        '<script src="/_next/static/immutable/chunks/app.js"></script><link rel="stylesheet" href="/_next/static/immutable/chunks/site.css">'
+      )
+    );
+    await staticCache.put(
+      ORIGIN + "/_next/static/immutable/chunks/app.js",
+      new Response('load("static/immutable/chunks/lazy.js")')
+    );
+    await staticCache.put(ORIGIN + "/_next/static/immutable/chunks/lazy.js", new Response(""));
+    await staticCache.put(
+      ORIGIN + "/_next/static/immutable/chunks/site.css",
+      new Response("@font-face{src:url(../media/f.woff2)}")
+    );
+    await staticCache.put(ORIGIN + "/_next/static/immutable/media/f.woff2", new Response(""));
+    await staticCache.put(ORIGIN + "/_next/static/immutable/chunks/old-deploy.js", new Response(""));
+
+    await dispatchActivate();
+
+    expect(staticCache.paths().sort()).toEqual(
+      [
+        "/_next/static/immutable/chunks/app.js",
+        "/_next/static/immutable/chunks/lazy.js",
+        "/_next/static/immutable/chunks/site.css",
+        "/_next/static/immutable/media/f.woff2",
+      ].sort()
+    );
+  });
+
   it("removes RSC payloads from the page cache and keeps the saved pages", async () => {
     const { shell } = await seed();
     await dispatchActivate();
@@ -262,14 +295,35 @@ describe("public/sw.js version", () => {
       "url(../media/c3.p.woff2)",
       '\\"/_next/static/media/d4.png\\"',
       '"static/chunks/"',
+      // The same references in a Vercel build.
+      '<script src="/_next/static/immutable/chunks/e5.js"></script>',
+      '"static/immutable/chunks/f6-x_y.js"',
+      '\\"/_next/static/immutable/media/g7.p.woff2\\"',
+      '"static/immutable/chunks/"',
     ].join("\n");
-    const fromSw = (sw.context.extractStaticRefs as (t: string) => string[])(sample);
+    const swExtract = sw.context.extractStaticRefs as (text: string, from?: string) => string[];
+    const fromSw = swExtract(sample);
     expect([...fromSw].sort()).toEqual([...extractStaticRefs(sample)].sort());
     expect([...fromSw].sort()).toEqual([
       "/_next/static/chunks/a1.js",
       "/_next/static/chunks/b2-x_y.js",
+      "/_next/static/immutable/chunks/e5.js",
+      "/_next/static/immutable/chunks/f6-x_y.js",
+      "/_next/static/immutable/media/g7.p.woff2",
       "/_next/static/media/c3.p.woff2",
       "/_next/static/media/d4.png",
     ]);
+  });
+
+  it("resolves url(../media/...) against the stylesheet it is in, the same way as the page-side helper", () => {
+    const css = "@font-face{src:url(../media/c3.p.woff2)}";
+    for (const [from, expected] of [
+      ["/_next/static/chunks/site.css", "/_next/static/media/c3.p.woff2"],
+      ["/_next/static/immutable/chunks/site.css", "/_next/static/immutable/media/c3.p.woff2"],
+    ]) {
+      const swExtract = sw.context.extractStaticRefs as (text: string, from?: string) => string[];
+      expect(swExtract(css, from)).toEqual([expected]);
+      expect(extractStaticRefs(css, from)).toEqual([expected]);
+    }
   });
 });
