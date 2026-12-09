@@ -274,6 +274,50 @@ describe("useOfflineDownload", () => {
     expect(result.current.failedAssetCount).toBe(0);
   });
 
+  it("counts files, not surahs, while it downloads files only", async () => {
+    const { fetchMock } = installEnv({ preCached: allSurahPaths });
+    const respond = fetchMock.getMockImplementation()!;
+    let releaseLazy = () => {};
+    const lazyHeld = new Promise<void>((resolve) => {
+      releaseLazy = resolve;
+    });
+    fetchMock.mockImplementation(async (input: unknown) => {
+      if (pathOf(input) === LAZY_JS_PATH) await lazyHeld;
+      return respond(input);
+    });
+    const { result } = await renderReady();
+    expect(result.current.status).toBe("error");
+
+    let run: Promise<void> | undefined;
+    act(() => {
+      run = result.current.retry();
+    });
+    // The script is saved and named one more file, which is still on its way.
+    await waitFor(() => expect(result.current.progress).toBe(1));
+    expect(result.current.status).toBe("downloading");
+    expect(result.current.progressUnit).toBe("files");
+    expect(result.current.total).toBe(2);
+    expect(result.current.progressPercent).toBe(50);
+
+    await act(async () => {
+      releaseLazy();
+      await run;
+    });
+    expect(result.current.status).toBe("done");
+    expect(result.current.progress).toBe(2);
+    expect(result.current.total).toBe(2);
+  });
+
+  it("counts surahs while it downloads surahs", async () => {
+    installEnv();
+    const { result } = await renderReady();
+    await startAndFinish(result);
+
+    expect(result.current.progressUnit).toBe("surahs");
+    expect(result.current.progress).toBe(TOTAL_SURAHS);
+    expect(result.current.total).toBe(TOTAL_SURAHS);
+  });
+
   it("checks again when the panel is shown again, and is done once the files are there", async () => {
     const { env } = installEnv({ preCached: allSurahPaths });
     const hook = renderHook(({ active }) => useOfflineDownload({ active }), { initialProps: { active: true } });
