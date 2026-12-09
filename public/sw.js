@@ -72,14 +72,14 @@ async function pruneCaches() {
 
   const staticCache = await caches.open(STATIC_CACHE);
   const needed = new Set();
-  const queue = pageTexts.flatMap(extractStaticRefs);
+  const queue = pageTexts.flatMap((text) => extractStaticRefs(text));
   while (queue.length > 0) {
     const path = queue.pop();
     if (needed.has(path)) continue;
     needed.add(path);
     if (!/\.(js|css)$/.test(path)) continue;
     const asset = await staticCache.match(self.location.origin + path);
-    if (asset) queue.push(...extractStaticRefs(await asset.text()));
+    if (asset) queue.push(...extractStaticRefs(await asset.text(), path));
   }
   for (const request of await staticCache.keys()) {
     const { pathname } = new URL(request.url);
@@ -88,11 +88,13 @@ async function pruneCaches() {
 }
 
 // Copy of src/lib/offline/staticRefs.ts (a test keeps them in sync).
-function extractStaticRefs(text) {
+function extractStaticRefs(text, from = "") {
+  const relativeMediaDir = from.startsWith("/_next/static/immutable/") ? "immutable/media" : "media";
   const refs = new Set();
-  const re = /(?:\/_next\/)?static\/(chunks|media)\/([A-Za-z0-9._~-]+)|\.\.\/media\/([A-Za-z0-9._~-]+)/g;
+  const re =
+    /(?:\/_next\/)?static\/((?:immutable\/)?(?:chunks|media))\/([A-Za-z0-9._~-]+)|\.\.\/media\/([A-Za-z0-9._~-]+)/g;
   for (const m of text.matchAll(re)) {
-    refs.add(m[3] ? "/_next/static/media/" + m[3] : "/_next/static/" + m[1] + "/" + m[2]);
+    refs.add(m[3] ? "/_next/static/" + relativeMediaDir + "/" + m[3] : "/_next/static/" + m[1] + "/" + m[2]);
   }
   return [...refs];
 }

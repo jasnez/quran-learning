@@ -17,6 +17,9 @@ type EnvOptions = {
   notSaved?: string[];
   preCached?: string[];
   withCaches?: boolean;
+  /** Response bodies by path, instead of the default page and script. */
+  bodies?: Record<string, string>;
+  pageHtml?: string;
 };
 
 const PAGE_HTML = '<html><head><script src="/_next/static/chunks/app.js"></script></head></html>';
@@ -27,8 +30,9 @@ function pathOf(input: unknown): string {
   return new URL(raw, window.location.href).pathname;
 }
 
-function bodyFor(path: string): string {
-  if (path.startsWith("/surah/")) return PAGE_HTML;
+function bodyFor(path: string, opts: EnvOptions): string {
+  if (opts.bodies && path in opts.bodies) return opts.bodies[path];
+  if (path.startsWith("/surah/")) return opts.pageHtml ?? PAGE_HTML;
   if (path === "/_next/static/chunks/app.js") return APP_JS;
   return "";
 }
@@ -60,7 +64,7 @@ function installEnv(opts: EnvOptions = {}) {
     if (status) return new Response("error", { status });
     // A controlling service worker stores the response; without one nothing is cached.
     if (sw.controller && !env.notSaved.has(path)) env.stored.add(path);
-    return new Response(bodyFor(path), { status: 200 });
+    return new Response(bodyFor(path, opts), { status: 200 });
   });
   vi.stubGlobal("fetch", fetchMock);
 
@@ -118,6 +122,29 @@ describe("useOfflineDownload", () => {
     expect(fetched).toContain("/_next/static/chunks/app.js");
     // A chunk loaded lazily by another chunk is needed offline too.
     expect(fetched).toContain("/_next/static/chunks/lazy.js");
+  });
+
+  it("saves the files of a Vercel build, which are under /_next/static/immutable/", async () => {
+    const { fetchMock } = installEnv({
+      pageHtml:
+        '<html><head><link rel="stylesheet" href="/_next/static/immutable/chunks/site.css">' +
+        '<script src="/_next/static/immutable/chunks/app.js"></script></head></html>',
+      bodies: {
+        "/_next/static/immutable/chunks/app.js": 'loadChunk("static/immutable/chunks/lazy.js")',
+        "/_next/static/immutable/chunks/site.css": "@font-face{src:url(../media/font.woff2)}",
+      },
+    });
+    const { result } = await renderReady();
+    await startAndFinish(result);
+
+    expect(result.current.status).toBe("done");
+    const fetched = fetchMock.mock.calls.map((c) => pathOf(c[0]));
+    expect(fetched).toContain("/_next/static/immutable/chunks/app.js");
+    expect(fetched).toContain("/_next/static/immutable/chunks/lazy.js");
+    expect(fetched).toContain("/_next/static/immutable/chunks/site.css");
+    // A font is next to the stylesheet's folder, not at the path of a local build.
+    expect(fetched).toContain("/_next/static/immutable/media/font.woff2");
+    expect(fetched).not.toContain("/_next/static/media/font.woff2");
   });
 
   it("reports the surahs that failed with a network error instead of done", async () => {
