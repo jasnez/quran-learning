@@ -16,7 +16,7 @@
 import fs from "fs";
 import path from "path";
 import { pathToFileURL } from "url";
-import { exportDirs } from "./export-dirs";
+import { exportDirs, replaceFile } from "./export-dirs";
 
 const FULL_SEGMENT_FILE = "__next._full.txt";
 
@@ -89,7 +89,7 @@ export function minifyJsonFiles(dir: string): { files: number; before: number; a
       throw new Error(`${file} is not valid JSON: ${(err as Error).message}`);
     }
     const minified = JSON.stringify(data);
-    fs.writeFileSync(file, minified);
+    replaceFile(file, minified);
     files++;
     before += Buffer.byteLength(source);
     after += Buffer.byteLength(minified);

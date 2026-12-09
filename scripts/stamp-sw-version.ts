@@ -9,7 +9,7 @@
 import fs from "fs";
 import path from "path";
 import { pathToFileURL } from "url";
-import { exportDirs } from "./export-dirs";
+import { exportDirs, replaceFile } from "./export-dirs";
 
 const PLACEHOLDER = "__SW_VERSION__";
 
@@ -23,12 +23,19 @@ export function stampServiceWorker(source: string, version: string): string {
   return source.replace(`"${PLACEHOLDER}"`, `"${version}"`);
 }
 
+/** Stamps sw.js in each folder and returns the stamped files. */
+export function stampExportDirs(dirs: string[], buildId: string): string[] {
+  return dirs.map((dir) => {
+    const swPath = path.join(dir, "sw.js");
+    replaceFile(swPath, stampServiceWorker(fs.readFileSync(swPath, "utf8"), buildId));
+    return swPath;
+  });
+}
+
 function main() {
   const root = process.cwd();
   const buildId = fs.readFileSync(path.join(root, ".next", "BUILD_ID"), "utf8").trim();
-  for (const dir of exportDirs(root)) {
-    const swPath = path.join(dir, "sw.js");
-    fs.writeFileSync(swPath, stampServiceWorker(fs.readFileSync(swPath, "utf8"), buildId));
+  for (const swPath of stampExportDirs(exportDirs(root), buildId)) {
     console.log(`Stamped ${path.relative(root, swPath)} with version ${buildId}`);
   }
 }

@@ -96,6 +96,23 @@ describe("minifyJsonFiles", () => {
     );
   });
 
+  it("minifies each folder on its own when the adapter hard-linked the files from out/", () => {
+    const pretty = JSON.stringify({ a: [1, 2] }, null, 2);
+    write("data/words/001-al-fatiha.json", pretty);
+    const deployedData = path.join(out, "deployed", "data", "words");
+    fs.mkdirSync(deployedData, { recursive: true });
+    fs.linkSync(path.join(out, "data/words/001-al-fatiha.json"), path.join(deployedData, "001-al-fatiha.json"));
+
+    const first = minifyJsonFiles(path.join(out, "data"));
+    expect(read("deployed/data/words/001-al-fatiha.json")).toBe(pretty);
+
+    const second = minifyJsonFiles(path.join(out, "deployed", "data"));
+    expect(read("data/words/001-al-fatiha.json")).toBe('{"a":[1,2]}');
+    expect(read("deployed/data/words/001-al-fatiha.json")).toBe('{"a":[1,2]}');
+    // Each folder reports what it saved, also the second one.
+    expect(second).toEqual(first);
+  });
+
   it("fails on invalid JSON and names the file", () => {
     write("data/chapter-audio/002-al-baqarah.json", "{ not json");
 

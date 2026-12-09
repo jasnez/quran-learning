@@ -2,9 +2,12 @@
  * The folders that hold the static export once `next build` has finished.
  *
  * Next writes the export to out/. On Vercel the build runs with the Next.js adapter
- * (NEXT_ADAPTER_PATH): still inside `next build`, it copies out/ to .next/output/static, and
- * Vercel deploys that copy. A step that runs after `next build` and changes only out/ never
- * reaches the deployment, so the post-build scripts work on every folder listed here.
+ * (NEXT_ADAPTER_PATH): still inside `next build`, it puts every file of out/ into
+ * .next/output/static, and Vercel deploys that folder. Until 2026-12 the adapter copied the
+ * files, so a step after `next build` that changed only out/ never reached the deployment;
+ * since then it hard-links them, so a file written in place changes under both names and a
+ * deleted file stays under the other. The post-build scripts therefore work on every folder
+ * listed here and write with replaceFile, which gives the same result either way.
  */
 import fs from "fs";
 import path from "path";
@@ -25,4 +28,14 @@ export function exportDirs(root: string, env: NodeJS.ProcessEnv = process.env): 
     );
   }
   return [outDir];
+}
+
+/**
+ * Writes `content` to `file` as a new file, so that another name of a hard-linked file keeps
+ * its content and each export folder is processed on its own.
+ */
+export function replaceFile(file: string, content: string): void {
+  const temporary = `${file}.replace-tmp`;
+  fs.writeFileSync(temporary, content);
+  fs.renameSync(temporary, file);
 }
