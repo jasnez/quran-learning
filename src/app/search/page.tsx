@@ -10,6 +10,7 @@ import { formatCount, formatNumber } from "@/lib/format";
 import { stripWaqfSigns } from "@/lib/quran/stripWaqfSigns";
 import { AyahText } from "@/components/quran/AyahText";
 import { Button } from "@/components/ui";
+import { useTextTypedBeforeHydration } from "@/lib/useTextTypedBeforeHydration";
 
 const PLACEHOLDER = "npr. milost, jasin ili 2:255";
 const EMPTY_HINT = "Upiši riječ iz prijevoda, naziv sure ili broj ajeta (2:255). Može i arapskim pismom.";
@@ -71,6 +72,8 @@ export default function SearchPage() {
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   /** How many results of which query are shown; a new query starts again from PAGE_SIZE. */
   const [shown, setShown] = useState({ query: "", count: PAGE_SIZE });
+  const inputRef = useRef<HTMLInputElement>(null);
+  useTextTypedBeforeHydration(inputRef, setQuery);
   const listRef = useRef<HTMLUListElement>(null);
   const linkRefsRef = useRef<(HTMLAnchorElement | null)[]>([]);
   const LISTBOX_ID = "search-results-list";
@@ -183,6 +186,7 @@ export default function SearchPage() {
           Pretraži ajete, sure i prijevod
         </label>
         <input
+          ref={inputRef}
           id="search-input"
           type="search"
           value={query}
