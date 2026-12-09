@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useEffect } from "react";
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus, X } from "lucide-react";
 import { useSettingsStore, type TajwidDisplay } from "@/store/settingsStore";
 import type { RepeatMode, PauseAfterAyah } from "@/types/settings";
 import { SURAH_FORMS, formatCount, formatNumber, pluralForm, type PluralForms } from "@/lib/format";
@@ -143,7 +143,7 @@ export function SettingsPanel({ isOpen, onClose }: SettingsPanelProps) {
             aria-label="Zatvori"
             onClick={onClose}
           >
-            <CloseIcon />
+            <X className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
 
@@ -285,25 +285,6 @@ const REPEAT_OPTIONS: { value: RepeatMode; label: string }[] = [
   { value: "ayah", label: "Ajet" },
 ];
 
-function CloseIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M18 6 6 18" />
-      <path d="m6 6 12 12" />
-    </svg>
-  );
-}
 
 const SECONDARY_BUTTON =
   "w-full rounded-lg border border-line-strong px-4 py-2 text-sm text-ink-muted transition-colors hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-accent-text";

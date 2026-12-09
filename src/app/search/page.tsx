@@ -8,6 +8,8 @@ import { searchAyahs } from "@/lib/search/searchClient";
 import type { SearchResult } from "@/types/quran";
 import { formatCount, formatNumber } from "@/lib/format";
 import { stripWaqfSigns } from "@/lib/quran/stripWaqfSigns";
+import { AyahText } from "@/components/quran/AyahText";
+import { Button } from "@/components/ui";
 
 const PLACEHOLDER = "npr. milost, jasin ili 2:255";
 const EMPTY_HINT = "Upiši riječ iz prijevoda, naziv sure ili broj ajeta (2:255). Može i arapskim pismom.";
@@ -174,8 +176,8 @@ export default function SearchPage() {
   const hasResults = results.length > 0 && isQueryLongEnough;
 
   return (
-    <div className="mx-auto flex min-h-[60vh] max-w-[800px] flex-col px-4 pb-24 md:pb-12">
-      <div className="sticky top-[var(--app-header-offset)] z-sticky -mx-4 transition-[top] duration-sheet bg-paper/95 px-4 py-4 backdrop-blur supports-[backdrop-filter]:bg-paper/90 md:static md:py-8">
+    <div className="mx-auto flex min-h-[60vh] max-w-[42rem] flex-col">
+      <div className="sticky top-[var(--app-header-offset)] z-sticky -mx-4 transition-[top] duration-sheet bg-paper/95 px-4 py-4 backdrop-blur sm:-mx-6 sm:px-6 supports-[backdrop-filter]:bg-paper/90 md:static md:py-8">
         <h1 className="sr-only">Pretraga</h1>
         <label htmlFor="search-input" className="sr-only">
           Pretraži ajete, sure i prijevod
@@ -247,35 +249,35 @@ export default function SearchPage() {
                 <Link
                   ref={(el) => { linkRefsRef.current[idx] = el; }}
                   href={`/surah/${r.surahId}?ayah=${r.ayahNumber}#ayah-${r.surahId}-${r.ayahNumber}`}
-                  className={`block rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-accent-text hover:bg-surface-sunken md:p-5 ${idx === selectedIndex ? "ring-2 ring-accent-text/50" : ""}`}
+                  className={`block rounded-card border border-line bg-surface p-4 transition-colors duration-press ease-standard hover:border-accent-text hover:bg-surface-sunken md:p-5 ${idx === selectedIndex ? "ring-2 ring-accent-text/50" : ""}`}
                 >
-                  <div className="mb-2 flex items-center gap-2 text-sm font-medium text-ink-muted">
+                  <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-ink-muted">
                     <span>{r.surahName}</span>
                     <span aria-hidden>·</span>
                     <span>Ajet {r.ayahNumber}</span>
                   </div>
+                  {/* The same block as in the reader: Arabic, then the translation. The match is
+                      marked where it was found; an Arabic match shows the Arabic once (QA P2-5). */}
                   {r.snippetScript === "arabic" ? (
-                    // An Arabic match: the highlighted Arabic itself, once (QA P2-5).
-                    <p
-                      className={`text-right font-arabic text-xl leading-loose text-ink ${MARK_CLASSES}`}
-                      dir="rtl"
-                      lang="ar"
-                      dangerouslySetInnerHTML={{ __html: stripWaqfSigns(r.snippetHighlight) }}
+                    <AyahText
+                      arabic={
+                        <p
+                          className={`text-right font-arabic text-xl leading-loose text-ink ${MARK_CLASSES}`}
+                          dir="rtl"
+                          lang="ar"
+                          dangerouslySetInnerHTML={{ __html: stripWaqfSigns(r.snippetHighlight) }}
+                        />
+                      }
                     />
                   ) : (
-                    <>
-                      <p
-                        className={`text-ink ${MARK_CLASSES}`}
-                        dangerouslySetInnerHTML={{ __html: r.snippetHighlight }}
-                      />
-                      <p
-                        className="mt-3 text-right font-arabic text-lg leading-relaxed text-ink-muted"
-                        dir="rtl"
-                        lang="ar"
-                      >
-                        {stripWaqfSigns(r.arabicSnippet)}
-                      </p>
-                    </>
+                    <AyahText
+                      arabic={
+                        <p className="text-right font-arabic text-xl leading-loose text-ink" dir="rtl" lang="ar">
+                          {stripWaqfSigns(r.arabicSnippet)}
+                        </p>
+                      }
+                      translation={<span className={MARK_CLASSES} dangerouslySetInnerHTML={{ __html: r.snippetHighlight }} />}
+                    />
                   )}
                 </Link>
               </li>
@@ -289,13 +291,9 @@ export default function SearchPage() {
               {resultCountLabel(results.length, allResults.length)}
             </p>
             {results.length < allResults.length && (
-              <button
-                type="button"
-                onClick={() => setShown({ query: trimmed, count: visibleCount + PAGE_SIZE })}
-                className="rounded-full border border-line px-5 py-2 text-sm font-medium text-ink hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
-              >
+              <Button variant="secondary" onClick={() => setShown({ query: trimmed, count: visibleCount + PAGE_SIZE })}>
                 Prikaži još
-              </button>
+              </Button>
             )}
           </div>
         )}

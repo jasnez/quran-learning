@@ -37,9 +37,12 @@ export function DailyDuaSection() {
         {dailyDua ? (
           <DuaCard dua={dailyDua} />
         ) : (
+          // Taller than what is left of the first screen under it: the dua's own height is not
+          // known in the static HTML, and with a short placeholder the link and the section
+          // below it jumped when the dua arrived (layout shift 0.027 on a phone).
           <div
-            className="min-h-48 w-full animate-pulse rounded-2xl border border-line bg-surface/50"
-            aria-hidden
+            className="min-h-[24rem] w-full animate-pulse rounded-card border border-line bg-surface"
+            aria-hidden="true"
             data-testid="daily-dua-placeholder"
           />
         )}

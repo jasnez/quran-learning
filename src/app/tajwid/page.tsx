@@ -10,7 +10,7 @@ export default async function TajwidLessonsPage() {
   const lessons = await getAllTajwidLessons();
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6 sm:py-8">
+    <div className="mx-auto max-w-[42rem]">
       <header className="mb-6 sm:mb-8">
         <h1 className="text-2xl font-read font-bold tracking-tight text-ink sm:text-3xl">
           Tedžvid lekcije
@@ -21,11 +21,11 @@ export default async function TajwidLessonsPage() {
         </p>
       </header>
 
-      <section className="grid gap-4 sm:gap-5">
+      <ol className="border-b border-line">
         {lessons.map((lesson, index) => (
           <TajwidLessonCard key={lesson.id} lesson={lesson} index={index} />
         ))}
-      </section>
+      </ol>
     </div>
   );
 }

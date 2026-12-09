@@ -40,10 +40,8 @@ export function SurahListItem({ surah }: { surah: SurahSummary }) {
         </div>
         <div className="flex flex-shrink-0 items-center gap-2">
           {isCompleted && (
-            <span
-              className="flex h-6 w-6 items-center justify-center rounded-full bg-accent-wash text-accent-text"
-            >
-              <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
+            <span className="flex h-6 w-6 items-center justify-center text-success-text">
+              <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden />
               <span className="sr-only">Završeno</span>
             </span>
           )}

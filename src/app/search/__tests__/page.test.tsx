@@ -400,4 +400,41 @@ describe("Search page", () => {
       expect(screen.getByText("1 rezultat")).toBeInTheDocument();
     });
   });
+  // Phase 4, D10: a result is the same ayah block as in the reader, in a card.
+  describe("result as the shared ayah block", () => {
+    async function firstOption() {
+      const user = userEvent.setup();
+      renderSearch();
+      await user.type(screen.getByPlaceholderText("npr. milost, jasin ili 2:255"), "milostiv");
+      return screen.findByRole("option");
+    }
+
+    it("is a card: the control radius, a line and the surface, not a pill or a 2xl box", async () => {
+      const option = await firstOption();
+      const link = option.querySelector("a")!;
+      expect(link).toHaveClass("rounded-card", "border", "border-line", "bg-surface");
+      expect(link.className).not.toMatch(/rounded-2xl/);
+    });
+
+    it("shows the Arabic first and right aligned, then the translation with the match marked", async () => {
+      const option = await firstOption();
+      const arabic = option.querySelector("p[dir='rtl']")!;
+      const translation = option.querySelector('[data-ayah-part="translation"]')!;
+      expect(arabic).toHaveClass("text-right");
+      expect(translation).toHaveClass("text-left");
+      expect(translation.querySelector("mark")).toHaveTextContent("Milostivog");
+      expect(arabic.compareDocumentPosition(translation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("offers more results with a button that is not a pill", async () => {
+      mockSearchAyahs.mockResolvedValueOnce(
+        Array.from({ length: 60 }, (_, i) => ({ ...mockSearchResults[0], ayahId: `2:${i + 1}`, surahId: "2", ayahNumber: i + 1 })),
+      );
+      const user = userEvent.setup();
+      renderSearch();
+      await user.type(screen.getByPlaceholderText("npr. milost, jasin ili 2:255"), "milostiv");
+      expect(await screen.findAllByRole("option")).toHaveLength(50);
+      expect(screen.getByRole("button", { name: "Prikaži još" })).not.toHaveClass("rounded-full");
+    });
+  });
 });

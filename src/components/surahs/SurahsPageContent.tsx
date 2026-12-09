@@ -8,6 +8,7 @@ import { JuzListCard } from "./JuzListCard";
 import type { SurahSummary } from "@/types/quran";
 import { normalizeSurahName } from "@/lib/search/searchClient";
 import type { JuzInfo } from "@/types/quran";
+import { ChoiceGroup } from "@/components/ui";
 
 function filterSurahs(surahs: SurahSummary[], query: string): SurahSummary[] {
   const q = query.trim().toLowerCase();
@@ -25,6 +26,11 @@ function filterSurahs(surahs: SurahSummary[], query: string): SurahSummary[] {
 }
 
 type ViewMode = "surahs" | "juz";
+
+const VIEW_OPTIONS: readonly { value: ViewMode; label: string }[] = [
+  { value: "surahs", label: "Sure" },
+  { value: "juz", label: "Džuzevi" },
+];
 
 type SurahsPageContentProps = {
   surahs: SurahSummary[];
@@ -74,38 +80,14 @@ export function SurahsPageContent({ surahs, juzList, initialView = "surahs" }: S
       <Suspense fallback={null}>
         <ViewParamSync onViewParam={handleViewParam} />
       </Suspense>
-      <div className="flex flex-wrap items-center gap-3 border-b border-line pb-4">
-        <span className="text-sm font-medium text-ink-muted">Pregled:</span>
-        <div className="flex rounded-lg border border-line p-0.5">
-          <button
-            type="button"
-            onClick={setViewSurahs}
-            aria-pressed={showSurahs}
-            className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
-              showSurahs
-                ? "bg-accent-wash text-accent-text"
-                : "text-ink-muted hover:bg-surface-sunken"
-            }`}
-          >
-            Sure
-          </button>
-          <a
-            href="/surahs?view=juz"
-            onClick={(e) => {
-              e.preventDefault();
-              setViewJuz();
-            }}
-            aria-current={showJuz ? "page" : undefined}
-            className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
-              showJuz
-                ? "bg-accent-wash text-accent-text"
-                : "text-ink-muted hover:bg-surface-sunken"
-            }`}
-          >
-            Džuzevi
-          </a>
-        </div>
-      </div>
+      <ChoiceGroup
+        legend="Pregled"
+        hideLegend
+        name="surahs-view"
+        options={VIEW_OPTIONS}
+        value={view}
+        onChange={(next) => (next === "juz" ? setViewJuz() : setViewSurahs())}
+      />
 
       {showSurahs && (
         <>

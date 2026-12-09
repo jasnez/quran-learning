@@ -12,6 +12,7 @@ import { AyahUnit } from "./AyahUnit";
 import { useActiveAyahObserver } from "./useActiveAyahObserver";
 import { SurahReaderUrlEffects } from "./SurahReaderUrlEffects";
 import { preferredScrollBehavior } from "@/lib/scrollBehavior";
+import { BookOpen } from "lucide-react";
 
 type SurahReaderContentProps = { ayahs: Ayah[]; initialAyahNumber?: number; surahNameLatin: string; initialAutoplay?: boolean };
 
@@ -60,7 +61,7 @@ export function SurahReaderContent({
     return (
       <div className="py-12 text-center" data-empty-state>
         <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-surface-sunken text-ink-muted" data-empty-icon aria-hidden>
-          <BookIcon />
+          <BookOpen className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
         </span>
         <p className="mt-4 text-ink-muted">
           Sura se nije učitala. Osvježi stranicu.
@@ -132,13 +133,3 @@ export function SurahReaderContent({
   );
 }
 
-function BookIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-      <path d="M8 7h8" />
-      <path d="M8 11h8" />
-    </svg>
-  );
-}

@@ -256,3 +256,36 @@ describe("TajwidQuiz Arabic text", () => {
     expect(runs).toEqual([qaf, `${qaf} ${dal}`]);
   });
 });
+
+describe("TajwidQuiz look (Phase 4, D2)", () => {
+  const renderQuiz = () =>
+    render(<TajwidQuiz quiz={twoQuestionQuiz} lessonSlug="test-lesson" nextLessonSlug="next" nextLessonTitle="Sljedeća" />);
+
+  it("marks the right answer with the app's one selected style", () => {
+    renderQuiz();
+    const right = screen.getByRole("button", { name: /A/ });
+    expect(right).not.toHaveClass("bg-accent-wash");
+    fireEvent.click(right);
+    expect(right).toHaveClass("border-accent-text", "bg-accent-wash", "text-accent-text");
+    expect(screen.getByRole("button", { name: /B/ })).not.toHaveClass("bg-accent-wash");
+  });
+
+  it("marks a wrong answer in the danger color and the right one as selected", () => {
+    renderQuiz();
+    fireEvent.click(screen.getByRole("button", { name: /B/ }));
+    expect(screen.getByRole("button", { name: /B/ })).toHaveClass("border-danger-text");
+    expect(screen.getByRole("button", { name: /A/ })).toHaveClass("border-accent-text", "bg-accent-wash");
+  });
+
+  it("has no pill buttons or links, during the quiz or after it", () => {
+    const { container } = renderQuiz();
+    fireEvent.click(screen.getByRole("button", { name: /A/ }));
+    expect(screen.getByRole("button", { name: "Sljedeće pitanje" })).not.toHaveClass("rounded-full");
+    fireEvent.click(screen.getByRole("button", { name: "Sljedeće pitanje" }));
+    fireEvent.click(screen.getByRole("button", { name: /Y/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Završi kviz" }));
+    expect(screen.getByRole("link", { name: "Sljedeća lekcija: Sljedeća" })).toHaveAttribute("href", "/tajwid/next");
+    expect(screen.getByRole("link", { name: "Sve lekcije" })).toHaveAttribute("href", "/tajwid");
+    expect(container.querySelectorAll("a.rounded-full, button.rounded-full")).toHaveLength(0);
+  });
+});

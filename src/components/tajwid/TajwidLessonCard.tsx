@@ -1,63 +1,45 @@
 "use client";
 
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { useProgressStore } from "@/store/progressStore";
-import { tajwidRuleClasses, tajwidRuleLabels } from "@/lib/quran/tajwidStyles";
 import type { TajwidLesson } from "@/data/tajwid-lessons";
 
+/**
+ * A lesson as a row of the numbered list on /tajwid (Phase 4, D10): its number, title, subtitle
+ * and where the reader is with it, in words. Renders its own list item; put it in an `ol`.
+ */
 export function TajwidLessonCard({ lesson, index }: { lesson: TajwidLesson; index: number }) {
   const status = useProgressStore((s) => s.tajwidLessonProgress[lesson.slug]);
-  const colorClass = tajwidRuleClasses[lesson.ruleType];
-
-  const statusLabel =
-    status?.status === "completed"
-      ? "Završeno"
-      : status?.status === "in_progress"
-        ? "U toku"
-        : "Nije započeto";
-
-  const statusIcon =
-    status?.status === "completed" ? (
-      <span className="text-success-text" aria-hidden>✓</span>
-    ) : status?.status === "in_progress" ? (
-      <span className="text-ink-muted" aria-hidden>○</span>
-    ) : null;
+  const completed = status?.status === "completed";
+  const stateWords = completed ? "Završeno" : status?.status === "in_progress" ? "U toku" : "Nije započeto";
 
   return (
-    <Link
-      href={`/tajwid/${lesson.slug}`}
-      className="group block rounded-2xl border border-line bg-surface p-4 shadow-sm transition-transform duration-150 hover:-translate-y-[1px] hover:shadow-md sm:p-5"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-            Lekcija {index + 1}
-          </p>
-          <h2 className="mt-1 text-lg font-semibold text-ink group-hover:text-accent-text">
-            {lesson.title}
-          </h2>
-          <p className="mt-1 text-sm text-ink-muted">
-            {lesson.subtitle}
-          </p>
-        </div>
-        <span
-          className={`inline-flex items-center justify-center rounded-full px-3 py-1 text-xs font-medium bg-surface ring-1 ring-inset ring-line ${colorClass}`}
-        >
-          {tajwidRuleLabels[lesson.ruleType]}
+    <li>
+      <Link
+        href={`/tajwid/${lesson.slug}`}
+        className="flex min-h-14 items-start gap-3 border-t border-line py-3 transition-colors duration-press ease-standard hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
+      >
+        <span className="w-7 shrink-0 pt-0.5 text-[0.8125rem] tabular-nums text-ink-muted" aria-hidden="true">
+          {index + 1}
         </span>
-      </div>
-      <div className="mt-4 flex items-center text-xs text-ink-muted">
-        <span className="inline-flex items-center gap-1.5">
-          {statusIcon}
-          {statusLabel}
-          {status?.quizScore != null &&
-            status.quizTotal != null && (
-              <span className="text-ink-muted">
+        <span className="min-w-0 flex-1">
+          <h2 className="font-semibold text-ink">{lesson.title}</h2>
+          <span className="block text-sm text-ink-muted">{lesson.subtitle}</span>
+          <span
+            data-lesson-state
+            className={`mt-1 flex items-center gap-1 text-sm ${completed ? "font-semibold text-success-text" : "text-ink-muted"}`}
+          >
+            {completed && <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />}
+            <span>{stateWords}</span>
+            {status?.quizScore != null && status.quizTotal != null && (
+              <span className="font-normal tabular-nums text-ink-muted">
                 ({status.quizScore}/{status.quizTotal})
               </span>
             )}
+          </span>
         </span>
-      </div>
-    </Link>
+      </Link>
+    </li>
   );
 }

@@ -134,6 +134,20 @@ describe("BookmarksContent", () => {
     expect(classes).toContain("line-clamp-2");
   });
 
+  // Phase 4, D10: a saved ayah is the same ayah block as in the reader, in a card.
+  it("shows each saved ayah as a card with the Arabic first and the translation under it, left aligned", () => {
+    mockGetAllBookmarks.mockReturnValue([mockBookmarks[0]]);
+    const { container } = render(<BookmarksContent surahs={mockSurahs} />);
+    const card = container.querySelector("article")!;
+    expect(card).toHaveClass("rounded-card", "border", "border-line", "bg-surface");
+    expect(card.className).not.toMatch(/rounded-2xl/);
+    const arabic = card.querySelector("p[lang='ar']")!;
+    const translation = card.querySelector('[data-ayah-part="translation"]')!;
+    expect(translation).toHaveClass("text-left", "font-read");
+    expect(arabic.compareDocumentPosition(translation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.innerHTML).not.toMatch(/uppercase/);
+  });
+
   it("shows when a bookmark was saved in words", () => {
     mockGetAllBookmarks.mockReturnValue([
       { ...mockBookmarks[0], createdAt: new Date(Date.now() - 2 * 60 * 1000).toISOString() },
