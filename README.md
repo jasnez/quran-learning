@@ -52,7 +52,7 @@ npm run lint
 # Test (unit + integration)
 npm test
 
-# Test (e2e)
+# Test (e2e): prvo radi build, pa testira out/ na portu 3220
 npm run test:e2e
 
 # Build + test prije deploya
