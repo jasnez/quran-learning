@@ -11,6 +11,8 @@ const DEFAULT_CONTROLLER_TIMEOUT_MS = 10_000;
 
 export type DownloadStatus = "checking" | "unsupported" | "idle" | "downloading" | "done" | "error";
 export type DownloadError = "not-controlled" | "incomplete";
+/** What `progress` and `total` count: surahs, or static files when a run downloads no surah. */
+export type ProgressUnit = "surahs" | "files";
 export type SurahFailure = { surah: number; reason: "network" | "http" | "not-saved"; httpStatus?: number };
 
 type SaveResult = { ok: true; text: string | null } | { ok: false; reason: SurahFailure["reason"]; httpStatus?: number };
@@ -115,6 +117,7 @@ export function useOfflineDownload({
   const [error, setError] = useState<DownloadError | null>(null);
   const [progress, setProgress] = useState(0);
   const [total, setTotal] = useState(TOTAL_SURAHS);
+  const [progressUnit, setProgressUnit] = useState<ProgressUnit>("surahs");
   const [availableCount, setAvailableCount] = useState(0);
   const [failures, setFailures] = useState<SurahFailure[]>([]);
   const [failedAssetCount, setFailedAssetCount] = useState(0);
@@ -171,8 +174,11 @@ export function useOfflineDownload({
       setError(null);
       setFailures([]);
       setFailedAssetCount(0);
+      // A retry of static files alone has no surah to count ("0 od 0 sura").
+      const filesOnly = surahs.length === 0;
+      setProgressUnit(filesOnly ? "files" : "surahs");
       setProgress(0);
-      setTotal(surahs.length);
+      setTotal(filesOnly ? new Set(assetsToRetry).size : surahs.length);
 
       try {
         if (!(await waitForController(controllerTimeoutMs))) {
@@ -195,6 +201,12 @@ export function useOfflineDownload({
             const result = await saveForOffline(path, LOADS_OTHER_FILES.test(path));
             if (!result.ok) failedAssets.push(path);
             else if (result.text) assetQueue.push(...extractStaticRefs(result.text, path));
+            if (filesOnly) {
+              // A saved script or stylesheet can name further files, so the total can grow.
+              const waiting = new Set(assetQueue.filter((queued) => !seenAssets.has(queued)));
+              setProgress(seenAssets.size);
+              setTotal(seenAssets.size + waiting.size);
+            }
           }
         };
 
@@ -273,6 +285,7 @@ export function useOfflineDownload({
     progress,
     total,
     progressPercent,
+    progressUnit,
     availableCount,
     failures,
     failedAssetCount,

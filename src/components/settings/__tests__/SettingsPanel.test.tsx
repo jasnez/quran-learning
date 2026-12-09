@@ -59,6 +59,7 @@ const offline = vi.hoisted(() => {
     progress: 0,
     total: 114,
     progressPercent: 0,
+    progressUnit: "surahs" as string,
     availableCount: 0,
     failures: [] as { surah: number; reason: string; httpStatus?: number }[],
     failedAssetCount: 0,
@@ -609,6 +610,17 @@ describe("SettingsPanel offline download", () => {
     cleanup();
     offline.state.failedAssetCount = 5;
     expect(offlineRegion().getByText("Nedostaje 5 dijelova aplikacije potrebnih za prikaz sura.")).toBeInTheDocument();
+  });
+
+  it("shows the progress in parts of the app, not as 0 od 0 sura, while only files are downloaded", () => {
+    offline.state.status = "downloading";
+    offline.state.progressUnit = "files";
+    offline.state.progress = 3;
+    offline.state.total = 19;
+    offline.state.progressPercent = 16;
+    const region = offlineRegion();
+    expect(region.getByText("Preuzimanje dijelova aplikacije: 3 od 19")).toBeInTheDocument();
+    expect(region.queryByText(/od \d+ sura$/)).not.toBeInTheDocument();
   });
 
   it("shows the download progress as N od M sura", () => {

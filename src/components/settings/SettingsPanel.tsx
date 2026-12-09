@@ -312,6 +312,7 @@ function OfflineSection({ active }: { active: boolean }) {
     progress,
     total,
     progressPercent,
+    progressUnit,
     availableCount,
     failures,
     failedAssetCount,
@@ -359,7 +360,9 @@ function OfflineSection({ active }: { active: boolean }) {
         <div className="space-y-3" role="status" aria-live="polite">
           <div className="flex items-center justify-between text-sm">
             <span className="text-ink">
-              Preuzimanje: {formatNumber(progress)} od {formatNumber(total)} sura
+              {progressUnit === "files"
+                ? `Preuzimanje dijelova aplikacije: ${formatNumber(progress)} od ${formatNumber(total)}`
+                : `Preuzimanje: ${formatNumber(progress)} od ${formatNumber(total)} sura`}
             </span>
             <span className="tabular-nums text-ink-muted">
               {progressPercent}%
