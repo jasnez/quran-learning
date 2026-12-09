@@ -27,6 +27,34 @@ async function findSavedSurahs(): Promise<Set<number>> {
   return new Set(ALL_SURAHS.filter((_, i) => saved[i] !== undefined));
 }
 
+/** Scripts and stylesheets load further files (lazy chunks, fonts). */
+const LOADS_OTHER_FILES = /\.(js|css)$/;
+
+/**
+ * Static files that the saved pages need, directly or through a saved script or stylesheet,
+ * and that are not in Cache Storage: a deploy can have cleaned them, and deploys before
+ * 2026-12-09 never saved them.
+ */
+async function findMissingAssets(surahs: Iterable<number>): Promise<string[]> {
+  const seen = new Set<string>();
+  const missing: string[] = [];
+  // One page at a time: together the pages are about 40 MB of text.
+  for (const surah of surahs) {
+    const page = await window.caches.match(surahPath(surah));
+    if (!page) continue;
+    const queue = extractStaticRefs(await page.text());
+    while (queue.length > 0) {
+      const path = queue.shift()!;
+      if (seen.has(path)) continue;
+      seen.add(path);
+      const asset = await window.caches.match(path);
+      if (!asset) missing.push(path);
+      else if (LOADS_OTHER_FILES.test(path)) queue.push(...extractStaticRefs(await asset.text(), path));
+    }
+  }
+  return missing;
+}
+
 function waitForController(timeoutMs: number): Promise<boolean> {
   const sw = navigator.serviceWorker;
   if (sw.controller) return Promise.resolve(true);
@@ -74,8 +102,9 @@ async function saveForOffline(path: string, readText: boolean, init?: RequestIni
  * Audio is not included (public/sw.js does not cache it).
  *
  * The state comes from Cache Storage, so it survives a reload and reflects a cache the
- * browser or a new deploy has cleaned. "done" means all 114 pages are in the cache;
- * anything that could not be saved is reported in `failures` / `failedAssetCount`.
+ * browser or a new deploy has cleaned. "done" means all 114 pages and the static files
+ * they need are in the cache; anything that could not be saved, or is missing when the
+ * panel is shown, is reported in `failures` / `failedAssetCount`.
  */
 export function useOfflineDownload({
   active = true,
@@ -92,16 +121,32 @@ export function useOfflineDownload({
   const runningRef = useRef(false);
   const cancelledRef = useRef(false);
   const failedAssetsRef = useRef<string[]>([]);
+  /** The last download ended with an error: the check below keeps what it reported. */
+  const runFailedRef = useRef(false);
 
   // Check what is saved whenever the panel is shown.
   useEffect(() => {
     if (!active || !isSupported()) return;
     let current = true;
     findSavedSurahs()
-      .then((saved) => {
+      .then(async (saved) => {
+        // With pages missing the state is "idle" and a download fetches everything anyway.
+        const missingAssets = saved.size === TOTAL_SURAHS ? await findMissingAssets(saved) : [];
         if (!current || runningRef.current) return;
         setAvailableCount(saved.size);
-        setStatus((s) => (s === "checking" || s === "idle" || s === "done" ? (saved.size === TOTAL_SURAHS ? "done" : "idle") : s));
+        if (runFailedRef.current) return;
+        if (missingAssets.length > 0) {
+          // Same state as a download that could not save them, so "retry" fetches only these.
+          failedAssetsRef.current = missingAssets;
+          setFailures([]);
+          setFailedAssetCount(missingAssets.length);
+          setError("incomplete");
+          setStatus("error");
+        } else {
+          setFailedAssetCount(0);
+          setError(null);
+          setStatus(saved.size === TOTAL_SURAHS ? "done" : "idle");
+        }
       })
       .catch((err: unknown) => {
         console.warn("Could not read the offline cache", err);
@@ -120,6 +165,7 @@ export function useOfflineDownload({
         return;
       }
       runningRef.current = true;
+      runFailedRef.current = false;
       cancelledRef.current = false;
       setStatus("downloading");
       setError(null);
@@ -131,6 +177,7 @@ export function useOfflineDownload({
       try {
         if (!(await waitForController(controllerTimeoutMs))) {
           // Without a controlling worker nothing would be stored: do not fetch at all.
+          runFailedRef.current = true;
           setError("not-controlled");
           setStatus("error");
           return;
@@ -145,8 +192,7 @@ export function useOfflineDownload({
             const path = assetQueue.shift()!;
             if (seenAssets.has(path)) continue;
             seenAssets.add(path);
-            // Scripts and stylesheets load further files (lazy chunks, fonts).
-            const result = await saveForOffline(path, /\.(js|css)$/.test(path));
+            const result = await saveForOffline(path, LOADS_OTHER_FILES.test(path));
             if (!result.ok) failedAssets.push(path);
             else if (result.text) assetQueue.push(...extractStaticRefs(result.text, path));
           }
@@ -186,6 +232,7 @@ export function useOfflineDownload({
         setFailures(allFailures);
         setFailedAssetCount(failedAssets.length);
         if (allFailures.length > 0 || failedAssets.length > 0) {
+          runFailedRef.current = true;
           setError("incomplete");
           setStatus("error");
         } else {
