@@ -12,6 +12,11 @@ import { LearnModeContent } from "../LearnModeContent";
 import { usePlayerStore } from "@/store/playerStore";
 import { useProgressStore } from "@/store/progressStore";
 import type { Ayah, SurahSummary } from "@/types/quran";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 const url = vi.hoisted(() => ({ search: "" }));
 vi.mock("next/navigation", () => ({
@@ -115,5 +120,53 @@ describe("LearnModeContent and the continue position", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sljedeći ajet" }));
     await userEvent.click(screen.getByRole("button", { name: "Sljedeći ajet" }));
     expect(lastPosition()).toEqual({ lastSurahNumber: 2, lastAyahNumber: 3, lastMode: "learning" });
+  });
+});
+
+// The static HTML holds ayah 1. Opened at ?ayah=N, the inline script in <head> covers the ayah
+// before the first paint (data-learn-entry on the root, themeInitScript.ts) and globals.css hides
+// what would show the wrong ayah; learn mode takes the cover off once the ayah is chosen.
+describe("LearnModeContent and the cover of a later entry ayah", () => {
+  const root = document.documentElement;
+  const css = readFileSync(path.join(HERE, "../../../app/globals.css"), "utf-8").replace(/\/\*[\s\S]*?\*\//g, "");
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ ok: false, json: () => Promise.resolve([]) })));
+    usePlayerStore.setState(usePlayerStore.getInitialState(), true);
+    useProgressStore.setState(useProgressStore.getInitialState(), true);
+    localStorage.clear();
+    url.search = "";
+    root.setAttribute("data-learn-entry", "");
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    root.removeAttribute("data-learn-entry");
+  });
+
+  it("takes the cover off once it shows the ayah from ?ayah", () => {
+    url.search = "ayah=3";
+    render(<LearnModeContent surah={surah} ayahs={ayahs} />);
+    expect(screen.getByRole("article", { name: "3. ajet" })).toBeInTheDocument();
+    expect(root.hasAttribute("data-learn-entry")).toBe(false);
+  });
+
+  it("takes the cover off when ?ayah is not an ayah of the surah", () => {
+    url.search = "ayah=9";
+    render(<LearnModeContent surah={surah} ayahs={ayahs} />);
+    expect(root.hasAttribute("data-learn-entry")).toBe(false);
+  });
+
+  it("marks the ayah so that the cover can hide it", () => {
+    render(<LearnModeContent surah={surah} ayahs={ayahs} />);
+    expect(screen.getByRole("article", { name: "1. ajet" })).toHaveAttribute("data-learn-ayah");
+  });
+
+  it("the cover hides the ayah and the header's counter, and keeps their room", () => {
+    const rule = css.match(/html\[data-learn-entry\] \[data-learn-ayah\][^{]*\{([^}]*)\}/);
+    expect(rule?.[0]).toMatch(/html\[data-learn-entry\] \[data-reader-count\]/);
+    expect(rule?.[1]).toMatch(/visibility:\s*hidden/);
+    expect(rule?.[1]).not.toMatch(/display/);
   });
 });

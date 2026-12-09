@@ -227,6 +227,16 @@ html:not([data-has-progress]) [data-home="returning"] {
   display: none;
 }
 
+/*
+ * The learning screen has the first ayah in its static HTML. Opened at ?ayah=N, the inline script
+ * sets data-learn-entry before the first paint and learn mode takes it off once ayah N is on
+ * screen, so the first ayah never shows and nothing jumps. Hidden, not removed: the room stays.
+ */
+html[data-learn-entry] [data-learn-ayah],
+html[data-learn-entry] [data-reader-count] {
+  visibility: hidden;
+}
+
 @utility z-sticky {
   z-index: var(--z-sticky);
 }

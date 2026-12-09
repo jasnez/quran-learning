@@ -137,7 +137,7 @@ export function LearnModeContent({ surah, ayahs, prevSurah = null, nextSurah = n
         Ajet {currentIndex + 1} od {ayahs.length}
       </p>
 
-      <article aria-label={`${ayahNumber}. ajet`}>
+      <article aria-label={`${ayahNumber}. ajet`} data-learn-ayah>
         <AyahText
           align="center"
           arabic={
