@@ -72,7 +72,10 @@ function installEnv(opts: EnvOptions = {}) {
     Object.defineProperty(window, "caches", {
       configurable: true,
       value: {
-        match: vi.fn(async (input: unknown) => (env.stored.has(pathOf(input)) ? new Response("") : undefined)),
+        match: vi.fn(async (input: unknown) => {
+          const path = pathOf(input);
+          return env.stored.has(path) ? new Response(bodyFor(path, opts)) : undefined;
+        }),
       },
     });
   } else {
@@ -88,6 +91,9 @@ function installEnv(opts: EnvOptions = {}) {
 }
 
 const allSurahPaths = Array.from({ length: TOTAL_SURAHS }, (_, i) => `/surah/${i + 1}`);
+/** What PAGE_HTML needs: the script, and the chunk that script loads. */
+const APP_JS_PATH = "/_next/static/chunks/app.js";
+const LAZY_JS_PATH = "/_next/static/chunks/lazy.js";
 
 beforeEach(() => {
   vi.restoreAllMocks();
@@ -221,13 +227,84 @@ describe("useOfflineDownload", () => {
     expect(result.current.availableCount).toBe(TOTAL_SURAHS);
   });
 
-  it("knows after a reload that every surah is already saved", async () => {
-    const { fetchMock } = installEnv({ preCached: allSurahPaths });
+  it("knows after a reload that every surah, with the files it needs, is already saved", async () => {
+    const { fetchMock } = installEnv({ preCached: [...allSurahPaths, APP_JS_PATH, LAZY_JS_PATH] });
     const { result } = await renderReady();
 
     expect(result.current.status).toBe("done");
     expect(result.current.availableCount).toBe(TOTAL_SURAHS);
+    expect(result.current.failedAssetCount).toBe(0);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("is not done after a reload when the saved pages lack the files they need", async () => {
+    // Deploys before 2026-12-09 saved the pages without any static file.
+    const { fetchMock } = installEnv({ preCached: allSurahPaths });
+    const { result } = await renderReady();
+
+    expect(result.current.status).toBe("error");
+    expect(result.current.error).toBe("incomplete");
+    expect(result.current.failures).toEqual([]);
+    expect(result.current.failedAssetCount).toBe(1);
+    expect(result.current.availableCount).toBe(TOTAL_SURAHS);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("is not done after a reload when a file that a saved script loads is missing", async () => {
+    installEnv({ preCached: [...allSurahPaths, APP_JS_PATH] });
+    const { result } = await renderReady();
+
+    expect(result.current.status).toBe("error");
+    expect(result.current.error).toBe("incomplete");
+    expect(result.current.failedAssetCount).toBe(1);
+  });
+
+  it("retry after such a check downloads the missing files and no page", async () => {
+    const { fetchMock, surahFetches } = installEnv({ preCached: allSurahPaths });
+    const { result } = await renderReady();
+    expect(result.current.status).toBe("error");
+
+    await act(async () => {
+      await result.current.retry();
+    });
+
+    expect(surahFetches()).toEqual([]);
+    expect(fetchMock.mock.calls.map((c) => pathOf(c[0]))).toEqual([APP_JS_PATH, LAZY_JS_PATH]);
+    expect(result.current.status).toBe("done");
+    expect(result.current.failedAssetCount).toBe(0);
+  });
+
+  it("checks again when the panel is shown again, and is done once the files are there", async () => {
+    const { env } = installEnv({ preCached: allSurahPaths });
+    const hook = renderHook(({ active }) => useOfflineDownload({ active }), { initialProps: { active: true } });
+    await waitFor(() => expect(hook.result.current.status).toBe("error"));
+
+    // The visitor browsed online in the meantime: the worker cached what the pages load.
+    hook.rerender({ active: false });
+    env.stored.add(APP_JS_PATH);
+    env.stored.add(LAZY_JS_PATH);
+    hook.rerender({ active: true });
+
+    await waitFor(() => expect(hook.result.current.status).toBe("done"));
+    expect(hook.result.current.error).toBeNull();
+    expect(hook.result.current.failedAssetCount).toBe(0);
+  });
+
+  it("keeps what a failed download reported when the panel is shown again", async () => {
+    installEnv({ networkErrors: ["/surah/5"] });
+    const hook = renderHook(({ active }) => useOfflineDownload({ active }), { initialProps: { active: true } });
+    await waitFor(() => expect(hook.result.current.status).not.toBe("checking"));
+    await startAndFinish(hook.result);
+    expect(hook.result.current.status).toBe("error");
+
+    hook.rerender({ active: false });
+    hook.rerender({ active: true });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+
+    expect(hook.result.current.status).toBe("error");
+    expect(hook.result.current.failures).toEqual([{ surah: 5, reason: "network" }]);
   });
 
   it("knows after a reload how many surahs are saved when not all are", async () => {
