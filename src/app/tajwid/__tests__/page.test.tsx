@@ -92,6 +92,14 @@ describe("Tajwid lessons listing page", () => {
     expect(screen.getByText("Mad (duljenje)")).toBeInTheDocument();
   });
 
+  it("lists the lessons as one numbered list of rows", async () => {
+    const { container } = render(await TajwidLessonsPage());
+    const list = container.querySelector("ol");
+    expect(list).not.toBeNull();
+    expect(list!.querySelectorAll(":scope > li")).toHaveLength(mockLessons.length);
+    expect(container.innerHTML).not.toMatch(/uppercase|shadow/);
+  });
+
   it("describes the lessons in one plain sentence", async () => {
     render(await TajwidLessonsPage());
     expect(

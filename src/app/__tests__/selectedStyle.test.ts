@@ -28,17 +28,14 @@ const ALLOWED: Record<string, string> = {
   "components/test/TestQuestion.tsx": "unrouted test mode, outside Phase 4",
   "components/test/TestResult.tsx": "unrouted test mode, outside Phase 4",
   "components/pwa/InstallPrompt.tsx": "icon tile on the accent wash, not a choice",
+  "components/names/NameRow.tsx": "a row that plays: pressed while its name sounds, with the reader's highlight; not a choice",
   "components/tajwid/LessonSections.tsx": "note box on the accent wash, not a choice",
+  "components/tajwid/TajwidQuiz.tsx": "the result box on the accent wash, not a choice (the right answer uses SELECTED_CLASSES)",
   "components/settings/SettingsPanel.tsx": "the all-downloaded note on the accent wash, not a choice",
 };
 
-const LEGACY = [
-  "components/bookmarks/BookmarksContent.tsx",
-  "components/progress/ProgressContent.tsx",
-  "components/surahs/SurahListItem.tsx",
-  "components/surahs/SurahsPageContent.tsx",
-  "components/tajwid/TajwidQuiz.tsx",
-];
+// Empty since Phase 4.3: every screen was rebuilt. A new entry needs a reason to exist.
+const LEGACY: string[] = [];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -53,6 +50,10 @@ const withMarkers = sourceFiles(SRC)
   .map((file) => path.relative(SRC, file).split(path.sep).join("/"));
 
 describe("one selected style", () => {
+  it("has no screen left on the old style", () => {
+    expect(LEGACY).toEqual([]);
+  });
+
   it("keeps the selected markup inside the shared components", () => {
     const known = new Set([...SHARED, ...Object.keys(ALLOWED), ...LEGACY]);
     expect(withMarkers.filter((file) => !known.has(file))).toEqual([]);

@@ -4,9 +4,15 @@ import Link from "next/link";
 import { usePlayerStore } from "@/store/playerStore";
 import { getAyahIdsFromDua } from "@/lib/duas/getAyahIdsFromDua";
 import type { DisplayDua } from "@/types/duas";
+import { AyahText } from "@/components/quran/AyahText";
+import { PlayIcon } from "@/components/ui/icons";
 
 type DuaCardProps = { dua: DisplayDua };
 
+/**
+ * A Quranic dua as a card (Phase 4, D10): the same ayah block as everywhere else (Arabic,
+ * transcription, translation), then where it is from and a button to hear it.
+ */
 export function DuaCard({ dua }: DuaCardProps) {
   const citationLabel =
     dua.ayahEnd != null
@@ -21,52 +27,39 @@ export function DuaCard({ dua }: DuaCardProps) {
 
   return (
     <article
-      className="w-full rounded-2xl border border-line bg-surface/50 p-6"
+      className="w-full rounded-card border border-line bg-surface p-4 md:p-5"
       aria-labelledby={`dua-arabic-${dua.id}`}
     >
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
-          Dova iz Kur&apos;ana
-        </p>
+      <AyahText
+        arabic={
+          <p
+            id={`dua-arabic-${dua.id}`}
+            className="text-right font-arabic text-[1.625rem] leading-[2] text-ink md:text-[1.75rem]"
+            dir="rtl"
+            lang="ar"
+          >
+            {dua.arabic}
+          </p>
+        }
+        transliteration={dua.transliteration}
+        translation={dua.translationBosnian}
+      />
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <Link
+          href={readerHref}
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
+        >
+          {citationLabel}
+        </Link>
         <button
           type="button"
           onClick={handlePlay}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-surface-sunken hover:text-ink"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors duration-press ease-standard hover:bg-surface-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
           aria-label={`Slušaj dovu, ${citationLabel}`}
         >
           <PlayIcon className="h-5 w-5" />
         </button>
       </div>
-      <p
-        id={`dua-arabic-${dua.id}`}
-        className="font-arabic text-2xl font-normal text-ink leading-relaxed md:text-3xl"
-        dir="rtl"
-        lang="ar"
-      >
-        {dua.arabic}
-      </p>
-      <p className="mt-4 font-transliteration text-lg text-ink-muted">
-        {dua.transliteration}
-      </p>
-      <p className="mt-2 font-read text-[1.0625rem] leading-[1.6] md:text-lg text-ink">
-        {dua.translationBosnian}
-      </p>
-      <p className="mt-4 text-sm text-ink-muted">
-        <Link
-          href={readerHref}
-          className="font-medium text-accent-text underline-offset-2 hover:underline"
-        >
-          {citationLabel}
-        </Link>
-      </p>
     </article>
-  );
-}
-
-function PlayIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-      <path d="M8 5v14l11-7z" />
-    </svg>
   );
 }

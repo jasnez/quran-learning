@@ -188,16 +188,17 @@ describe("AppShell", () => {
     expect(mainNext).toBe(footer);
   });
 
-  it("main has bottom padding for spacing before footer (40px mobile, 64px desktop)", () => {
+  // One page padding, in the shell (Phase 4, D10): 16 / 24 / 32 px at the sides, 24 / 32 px
+  // above and below. Pages add none of their own (sourceGuards.test.ts).
+  it("main gives every page its padding: sides 16 / 24 / 32 px, top and bottom 24 / 32 px", () => {
     const { container } = render(
       <AppShell>
         <span>Content</span>
       </AppShell>
     );
-    const main = container.querySelector("main");
-    expect(main).toBeInTheDocument();
-    expect(main?.className).toMatch(/md:pb-16|md:pb-\[64px\]/);
-    expect(main?.className).toMatch(/pb-10|pb-\[40px\]|max-md:pb-\[126px\]/);
+    const classes = container.querySelector("main")!.className.split(/\s+/);
+    for (const cls of ["px-4", "sm:px-6", "lg:px-8", "py-6", "md:py-8"]) expect(classes).toContain(cls);
+    expect(classes.filter((c) => /^(?:md:)?p[bt]-/.test(c))).toEqual([]);
   });
 
   it("includes an audio player region", async () => {
@@ -250,17 +251,6 @@ describe("AppShell", () => {
     expect(main?.className).not.toMatch(/bars-bottom/);
   });
 
-  it("main has bottom padding so content clears bottom UI", () => {
-    const { container } = render(
-      <AppShell>
-        <span>Content</span>
-      </AppShell>
-    );
-    const main = container.querySelector("main");
-    expect(main).toBeInTheDocument();
-    // At least 4rem (64px) or more for footer / controls clearance on desktop
-    expect(main?.className).toMatch(/pb-24|pb-\[96px\]|pb-32|pb-20|pb-16|pb-10/);
-  });
 });
 
 describe("Header", () => {

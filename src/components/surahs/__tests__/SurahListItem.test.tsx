@@ -92,6 +92,10 @@ describe("SurahListItem", () => {
     // The text is for screen readers (no aria-label on a plain span); the icon stays hidden.
     expect(screen.getByText("Završeno")).toHaveClass("sr-only");
     expect(container.querySelector("[aria-label]")).toBeNull();
+    // The same mark as on the progress page: a check in the success color, no wash behind it.
+    const mark = screen.getByText("Završeno").parentElement!;
+    expect(mark).toHaveClass("text-success-text");
+    expect(mark.className).not.toMatch(/bg-accent-wash/);
   });
 
   it("names the percent with sr-only text, not an aria-label", () => {

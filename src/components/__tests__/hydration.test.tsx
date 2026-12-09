@@ -100,7 +100,7 @@ describe("hydration with data from localStorage (P1-6)", () => {
   });
 
   it("ProgressContent (/progress overview)", async () => {
-    expect(await collectHydrationErrors(<ProgressContent surahs={surahs} />, CLIENT)).toEqual([]);
+    expect(await collectHydrationErrors(<ProgressContent surahs={surahs} lessonSlugs={[tajwidLesson.slug]} />, CLIENT)).toEqual([]);
   });
 
   it("home: greeting, Nastavi, Tvoj put and the short surahs", async () => {

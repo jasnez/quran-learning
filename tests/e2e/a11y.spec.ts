@@ -130,6 +130,8 @@ for (const route of ROUTES) {
           await page.waitForLoadState("networkidle");
           // The visible one: home and /learn hold a second variant that CSS hides (data-home).
           await expect(page.locator("h1:visible").first()).toBeVisible();
+          // /progress shows its lists after hydration; axe must judge them, not the box before.
+          await expect(page.locator("[data-progress-pending]")).toHaveCount(0);
           // The stored theme must have reached the document, or the run proves nothing.
           await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 
