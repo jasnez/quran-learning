@@ -3,7 +3,7 @@
  * screen) or heard. Nothing changes in storage; the union is computed when shown.
  */
 import { describe, it, expect } from "vitest";
-import { ayahsDone, ayahsDoneCount } from "../ayahsDone";
+import { ayahsDone, ayahsDoneCount, percentDone } from "../ayahsDone";
 
 describe("ayahsDone", () => {
   it("is the union of heard and read ayahs", () => {
@@ -27,5 +27,27 @@ describe("ayahsDone", () => {
 
   it("accepts the stored arrays as well as the in-memory sets", () => {
     expect(ayahsDoneCount({ ayahsListened: [1, 1, 2], ayahsRead: [2] })).toBe(2);
+  });
+});
+
+// The percent shown in the surah and juz lists. "Finished" must never come from rounding.
+describe("percentDone", () => {
+  it("is 0 for nothing done and for an empty total", () => {
+    expect(percentDone(0, 7)).toBe(0);
+    expect(percentDone(3, 0)).toBe(0);
+  });
+
+  it("is rounded down", () => {
+    expect(percentDone(3, 7)).toBe(42);
+    expect(percentDone(285, 286)).toBe(99);
+  });
+
+  it("is at least 1 once anything is done", () => {
+    expect(percentDone(1, 286)).toBe(1);
+  });
+
+  it("is 100 only when everything is done, also if more is stored than there is", () => {
+    expect(percentDone(7, 7)).toBe(100);
+    expect(percentDone(9, 7)).toBe(100);
   });
 });

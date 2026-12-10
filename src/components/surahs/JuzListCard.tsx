@@ -56,7 +56,7 @@ export function JuzListCard({ juz, allSurahs }: JuzListCardProps) {
           {progress.percent >= 1 && (
             <span className="text-xs text-ink-muted">
               {progress.percent}%
-              <span className="sr-only"> preslušano</span>
+              <span className="sr-only"> pređeno</span>
             </span>
           )}
           <span className="text-right text-lg font-medium text-ink" dir="rtl" lang="ar">
