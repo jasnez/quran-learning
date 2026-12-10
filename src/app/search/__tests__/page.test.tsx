@@ -3,7 +3,9 @@
  */
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup, waitFor } from "@testing-library/react";
+import { render, screen, cleanup, waitFor, act } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { hydrateRoot, type Root } from "react-dom/client";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import SearchPage from "../page";
@@ -436,5 +438,38 @@ describe("Search page", () => {
       expect(await screen.findAllByRole("option")).toHaveLength(50);
       expect(screen.getByRole("button", { name: "Prikaži još" })).not.toHaveClass("rounded-full");
     });
+  });
+});
+
+// The field is in the static HTML before the page's script runs; what is typed into it in that
+// time must not be wiped when the page comes to life (it was, in every browser, on a slow load).
+describe("Search page: text typed before hydration", () => {
+  it("keeps the text and searches for it", async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+    const ui = (
+      <QueryClientProvider client={queryClient}>
+        <SearchPage />
+      </QueryClientProvider>
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(ui);
+    document.body.appendChild(container);
+    const input = container.querySelector<HTMLInputElement>("#search-input")!;
+    input.value = "milostiv";
+
+    let root: Root | undefined;
+    await act(async () => {
+      root = hydrateRoot(container, ui);
+    });
+    try {
+      expect(input).toHaveValue("milostiv");
+      await waitFor(() => expect(mockSearchAyahs).toHaveBeenCalledWith("milostiv", expect.anything()));
+      expect(await screen.findAllByRole("option")).toHaveLength(1);
+      expect(input).toHaveValue("milostiv");
+    } finally {
+      act(() => root?.unmount());
+      document.body.removeChild(container);
+    }
   });
 });

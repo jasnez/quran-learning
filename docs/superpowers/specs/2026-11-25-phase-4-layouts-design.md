@@ -522,3 +522,19 @@ specified.
   runs here used a dev server started by hand. CI is not affected.
 - The strict form of the search click test is not in: it fails on a cold dev server. Running the
   e2e against the production build is a separate task.
+
+### Closing check (2026-12-10, after the three PRs were merged)
+
+- The e2e tests now run against the production build (PR #53), and the strict form of the search
+  click test is in.
+- The learning screen opened at `?ayah=N` showed the first ayah of the static HTML and then ayah N
+  (0.86 of layout shift at El-Bekare 282 on a phone). Now the inline script in `<head>` sets
+  `data-learn-entry` on the root before the first paint, `globals.css` hides the ayah and the
+  header's counter by it, and `LearnModeUrlEffects` chooses the ayah in a layout effect and takes
+  the attribute off. The script takes it off itself after 4 s if the page never comes to life.
+- Text typed into the search field or the surah filter before the page was hydrated was lost in
+  every browser (the state starts empty). `useTextTypedBeforeHydration` hands it to the state.
+- `/progress`: the four filters are a `ChoiceGroup` (radios), not four `FilterChip`s: only one can
+  be chosen, and a toggle that cannot be switched off said the wrong thing to a screen reader.
+- The learn bar's save button says the ayah ("Sacuvaj 2. ajet"), like the reader's; the countdown
+  button's name carries the seconds it shows ("Nastavi na sljedeci ajet, 3s"), in both bars.

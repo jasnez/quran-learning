@@ -9,18 +9,18 @@ import { formatNumber } from "@/lib/format";
 import { formatListeningTime } from "@/lib/formatListeningTime";
 import { ayahsDoneCount } from "@/lib/progress/ayahsDone";
 import { useMounted } from "@/lib/useMounted";
-import { FilterChip } from "@/components/ui";
+import { ChoiceGroup } from "@/components/ui";
 import { HatmaGrid } from "./HatmaGrid";
 import { MyPath } from "./MyPath";
 
 type FilterKind = "sve" | "zapocete" | "zavrsene" | "nepocete";
 type SortKind = "surah" | "progress" | "lastAccessed";
 
-const FILTERS: readonly { kind: FilterKind; label: string }[] = [
-  { kind: "sve", label: "Sve" },
-  { kind: "zapocete", label: "Započete" },
-  { kind: "zavrsene", label: "Završene" },
-  { kind: "nepocete", label: "Nezapočete" },
+const FILTERS: readonly { value: FilterKind; label: string }[] = [
+  { value: "sve", label: "Sve" },
+  { value: "zapocete", label: "Započete" },
+  { value: "zavrsene", label: "Završene" },
+  { value: "nepocete", label: "Nezapočete" },
 ];
 
 const H2 = "text-xl font-bold leading-tight text-ink";
@@ -115,13 +115,15 @@ export function ProgressContent({ surahs, lessonSlugs }: ProgressContentProps) {
             Sure
           </h2>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3">
-            <div role="group" aria-label="Filter sura" className="flex flex-wrap gap-2">
-              {FILTERS.map(({ kind, label }) => (
-                <FilterChip key={kind} pressed={filter === kind} onToggle={() => setChosenFilter(kind)}>
-                  {label}
-                </FilterChip>
-              ))}
-            </div>
+            {/* One of four, so radios: a toggle that cannot be switched off says the wrong thing. */}
+            <ChoiceGroup
+              legend="Filter sura"
+              hideLegend
+              name="progress-filter"
+              options={FILTERS}
+              value={filter}
+              onChange={setChosenFilter}
+            />
             <div className="flex items-center gap-2">
               <label htmlFor={sortId} className="text-sm text-ink-muted">
                 Redoslijed

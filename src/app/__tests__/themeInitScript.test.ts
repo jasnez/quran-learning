@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { THEME_INIT_SCRIPT } from "../themeInitScript";
 
 const KEY = "quran-learning-settings";
@@ -118,5 +118,66 @@ describe("THEME_INIT_SCRIPT: data-has-progress", () => {
     progress({ lastSurahNumber: 1 });
     run();
     expect(html.hasAttribute("data-has-progress")).toBe(true);
+  });
+});
+
+// The learning screen's static HTML holds the first ayah. Opened at ?ayah=N it would show ayah 1
+// and then jump to ayah N, so the script covers the ayah before the first paint; learn mode takes
+// the cover off once it has chosen the ayah (LearnModeUrlEffects).
+describe("THEME_INIT_SCRIPT: data-learn-entry", () => {
+  const html = document.documentElement;
+  const open = (url: string) => {
+    window.history.replaceState({}, "", url);
+    run();
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    html.removeAttribute("data-learn-entry");
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("covers the ayah when the learning screen opens at a later ayah", () => {
+    open("/learn/67?ayah=12");
+    expect(html.hasAttribute("data-learn-entry")).toBe(true);
+  });
+
+  it("finds ?ayah among other parameters", () => {
+    open("/learn/2?from=home&ayah=282");
+    expect(html.hasAttribute("data-learn-entry")).toBe(true);
+  });
+
+  it("leaves the ayah alone when the static HTML already shows the right one", () => {
+    for (const url of ["/learn/67", "/learn/67?ayah=1", "/learn/67?ayah=", "/learn/67?ayah=abc", "/learn/67?mayah=12"]) {
+      open(url);
+      expect(html.hasAttribute("data-learn-entry"), url).toBe(false);
+    }
+  });
+
+  it("does nothing on other pages", () => {
+    for (const url of ["/surah/67?ayah=12", "/learn?ayah=12", "/?ayah=12"]) {
+      open(url);
+      expect(html.hasAttribute("data-learn-entry"), url).toBe(false);
+    }
+  });
+
+  it("takes the cover off by itself if the page never comes to life", () => {
+    vi.useFakeTimers();
+    open("/learn/67?ayah=12");
+    vi.advanceTimersByTime(3999);
+    expect(html.hasAttribute("data-learn-entry")).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(html.hasAttribute("data-learn-entry")).toBe(false);
+  });
+
+  it("still covers the ayah when the stored settings and progress are broken", () => {
+    localStorage.setItem(KEY, "{not json");
+    localStorage.setItem("quran-learning-progress", "{not json");
+    open("/learn/67?ayah=12");
+    expect(html.hasAttribute("data-learn-entry")).toBe(true);
   });
 });

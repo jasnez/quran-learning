@@ -40,7 +40,9 @@ function entry(surahNumber: number, listened: number[], read: number[] = []): Su
 
 const renderPage = () => render(<ProgressContent surahs={allSurahs} lessonSlugs={["uvod-tajwid"]} />);
 const group = () => screen.getByRole("group", { name: "Filter sura" });
-const chip = (name: string) => within(group()).getByRole("button", { name });
+const chip = (name: string) => within(group()).getByRole("radio", { name });
+/** The selected style is on the radio's visible label. */
+const face = (name: string) => chip(name).closest("label")!;
 const rows = () => within(screen.getByRole("list", { name: "Sure" })).getAllByRole("link");
 
 beforeEach(() => {
@@ -49,9 +51,12 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("progress filter", () => {
-  it("has four chips in a group named Filter sura", () => {
+  // One of four can be chosen, so they are radios: a toggle that cannot be switched off said the
+  // wrong thing to a screen reader.
+  it("has four radios in a group named Filter sura, and no toggle buttons", () => {
     renderPage();
-    expect(within(group()).getAllByRole("button").map((b) => b.textContent)).toEqual([
+    expect(within(group()).queryAllByRole("button")).toHaveLength(0);
+    expect(within(group()).getAllByRole("radio").map((r) => r.closest("label")!.textContent)).toEqual([
       "Sve",
       "Započete",
       "Završene",
@@ -61,17 +66,17 @@ describe("progress filter", () => {
 
   it("shows all surahs to someone who has started none", () => {
     renderPage();
-    expect(chip("Sve")).toHaveAttribute("aria-pressed", "true");
-    expect(chip("Sve")).toHaveClass(...SELECTED);
-    expect(chip("Započete")).toHaveAttribute("aria-pressed", "false");
+    expect(chip("Sve")).toBeChecked();
+    expect(face("Sve")).toHaveClass(...SELECTED);
+    expect(chip("Započete")).not.toBeChecked();
     expect(rows()).toHaveLength(114);
   });
 
   it("shows the started surahs first to someone who has some", () => {
     useProgressStore.setState({ surahProgressMap: { 1: entry(1, [1, 2], [3]), 112: entry(112, [1, 2, 3, 4]) } });
     renderPage();
-    expect(chip("Započete")).toHaveAttribute("aria-pressed", "true");
-    expect(chip("Sve")).toHaveAttribute("aria-pressed", "false");
+    expect(chip("Započete")).toBeChecked();
+    expect(chip("Sve")).not.toBeChecked();
     // Started and not finished: El-Fatiha (3 of 7). El-Ihlas is finished.
     expect(rows().map((a) => a.getAttribute("href"))).toEqual(["/surah/1"]);
   });
@@ -81,10 +86,10 @@ describe("progress filter", () => {
     useProgressStore.setState({ surahProgressMap: { 1: entry(1, [1]) } });
     renderPage();
     await user.click(chip("Završene"));
-    expect(chip("Završene")).toHaveAttribute("aria-pressed", "true");
-    expect(chip("Završene")).toHaveClass(...SELECTED);
-    expect(chip("Započete")).toHaveAttribute("aria-pressed", "false");
-    expect(chip("Započete")).not.toHaveClass("bg-accent-wash");
+    expect(chip("Završene")).toBeChecked();
+    expect(face("Završene")).toHaveClass(...SELECTED);
+    expect(chip("Započete")).not.toBeChecked();
+    expect(face("Započete")).not.toHaveClass("bg-accent-wash");
     // Nothing is finished yet: the list is there and empty (as before this change).
     expect(within(screen.getByRole("list", { name: "Sure" })).queryAllByRole("link")).toHaveLength(0);
   });

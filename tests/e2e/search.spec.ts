@@ -26,6 +26,22 @@ test.describe("Pretraga", () => {
     await expect(page.locator("body")).not.toContainText("Greška");
   });
 
+  // Polje je u statičkom HTML-u prije nego što stigne skripta stranice. Na sporoj vezi se u njega
+  // može pisati prije toga; taj tekst se gubio u svakom pregledniku.
+  test("tekst upisan prije nego što stranica oživi ostaje i pretražuje se", async ({ page }) => {
+    await page.route(/\.js(\?.*)?$/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await page.goto("/search", { waitUntil: "domcontentloaded" });
+    const input = page.locator("#search-input");
+    await input.click();
+    await page.keyboard.type("Rahman");
+
+    await expect(page.locator("a[href^='/surah/']").first()).toBeVisible({ timeout: 15_000 });
+    await expect(input).toHaveValue("Rahman");
+  });
+
   test("klik na rezultat pretrage otvara suru", async ({ page }) => {
     await search(page, "Rahman");
     await page.locator("a[href^='/surah/']").first().click();

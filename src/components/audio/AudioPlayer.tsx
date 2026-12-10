@@ -440,7 +440,8 @@ export function AudioPlayer() {
                 type="button"
                 onClick={firePending}
                 className="flex h-11 min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-accent px-4 text-sm font-medium text-on-accent hover:bg-accent-hover"
-                aria-label="Nastavi na sljedeći ajet"
+                // The seconds shown on the button are part of its name (label in name).
+                aria-label={countdown != null ? `Nastavi na sljedeći ajet, ${countdown}s` : "Nastavi na sljedeći ajet"}
               >
                 <span>{countdown != null ? `${countdown}s` : "Nastavi"}</span>
                 <SkipNextIcon className="h-4 w-4" />

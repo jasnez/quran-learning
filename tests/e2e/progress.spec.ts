@@ -90,7 +90,7 @@ test.describe("Progress", () => {
     await watchLayoutShifts(page);
     await page.goto("/progress");
 
-    await expect(page.getByRole("button", { name: "Započete", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("radio", { name: "Započete", exact: true })).toBeChecked();
     await expect(surahRows(page)).toHaveCount(2);
     await expect(page.locator("[data-progress-totals]")).toContainText("Započete sure: 2");
     await expect(page.getByRole("list", { name: "Hatma" }).getByRole("link")).toHaveCount(30);
@@ -103,7 +103,7 @@ test.describe("Progress", () => {
     await watchLayoutShifts(page);
     await page.goto("/progress");
 
-    await expect(page.getByRole("button", { name: "Sve", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("radio", { name: "Sve", exact: true })).toBeChecked();
     await expect(surahRows(page)).toHaveCount(114);
     await expect(page.locator("[data-progress-totals]")).toHaveCount(0);
 
