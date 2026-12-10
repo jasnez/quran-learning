@@ -60,7 +60,7 @@ afterEach(() => {
 describe("useNamesPlayback", () => {
   it("starts with nothing playing and makes no audio element until asked", () => {
     const { result } = renderHook(() => useNamesPlayback(99));
-    expect(result.current).toMatchObject({ playingIndex: null, sequence: false, error: false });
+    expect(result.current).toMatchObject({ playingIndex: null, sequence: false, error: null });
     expect(FakeAudio.made).toHaveLength(0);
   });
 
@@ -104,7 +104,7 @@ describe("useNamesPlayback", () => {
     act(() => audio().emit("ended"));
     expect(result.current.playingIndex).toBe(3);
     act(() => audio().emit("ended"));
-    expect(result.current).toMatchObject({ playingIndex: null, sequence: false, error: false });
+    expect(result.current).toMatchObject({ playingIndex: null, sequence: false, error: null });
     expect(audio().plays).toBe(3);
   });
 
@@ -132,27 +132,35 @@ describe("useNamesPlayback", () => {
     act(() => result.current.playAll());
     act(() => audio().emit("ended"));
     act(() => audio().emit("error"));
-    expect(result.current).toMatchObject({ playingIndex: null, sequence: false, error: true });
+    expect(result.current).toMatchObject({ playingIndex: null, sequence: false, error: "load" });
+  });
+
+  it("a play() that fails for another reason than a refusal counts as a load failure", async () => {
+    const { result } = renderHook(() => useNamesPlayback(99));
+    FakeAudio.rejectPlayWith = new DOMException("no supported sources", "NotSupportedError");
+    await act(async () => result.current.playOne(3));
+    expect(result.current).toMatchObject({ playingIndex: null, sequence: false, error: "load" });
   });
 
   it("clears the error on the next try", () => {
     const { result } = renderHook(() => useNamesPlayback(99));
     act(() => result.current.playOne(1));
     act(() => audio().emit("error"));
-    expect(result.current.error).toBe(true);
+    expect(result.current.error).toBe("load");
     act(() => result.current.playOne(1));
-    expect(result.current).toMatchObject({ playingIndex: 1, error: false });
+    expect(result.current).toMatchObject({ playingIndex: 1, error: null });
   });
 
-  it("treats a refused play() as an error, but not the abort caused by choosing another name", async () => {
+  it("a play() the browser refuses is told apart from a load failure; the abort of choosing another name is no error", async () => {
     const { result } = renderHook(() => useNamesPlayback(99));
-    FakeAudio.rejectPlayWith = Object.assign(new Error("interrupted by a new load"), { name: "AbortError" });
+    FakeAudio.rejectPlayWith = new DOMException("interrupted by a new load", "AbortError");
     await act(async () => result.current.playOne(1));
-    expect(result.current).toMatchObject({ playingIndex: 1, error: false });
+    expect(result.current).toMatchObject({ playingIndex: 1, error: null });
 
-    FakeAudio.rejectPlayWith = Object.assign(new Error("not allowed"), { name: "NotAllowedError" });
-    await act(async () => result.current.playOne(2));
-    expect(result.current).toMatchObject({ playingIndex: null, sequence: false, error: true });
+    FakeAudio.rejectPlayWith = new DOMException("not allowed", "NotAllowedError");
+    await act(async () => result.current.playAll());
+    expect(result.current).toMatchObject({ playingIndex: null, sequence: false, error: "refused" });
+    expect(audio().paused).toBe(true);
   });
 
   it("stops the sound and lets go of its listeners when the page is left", () => {

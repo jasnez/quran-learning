@@ -16,6 +16,7 @@ import { NamesPageContent } from "../NamesPageContent";
 /** The page's one audio element; tests end a recording or fail it. */
 class FakeAudio {
   static last: FakeAudio | null = null;
+  static rejectPlayWith: DOMException | null = null;
   src = "";
   preload = "";
   private handlers = new Map<string, Set<() => void>>();
@@ -30,7 +31,7 @@ class FakeAudio {
     this.handlers.get(type)?.delete(fn);
   }
   play() {
-    return Promise.resolve();
+    return FakeAudio.rejectPlayWith ? Promise.reject(FakeAudio.rejectPlayWith) : Promise.resolve();
   }
   pause() {}
   emit(type: string) {
@@ -47,6 +48,7 @@ const control = (words: string) => screen.queryByText(words)?.closest("button") 
 
 beforeEach(() => {
   FakeAudio.last = null;
+  FakeAudio.rejectPlayWith = null;
   vi.stubGlobal("Audio", FakeAudio);
   scrollIntoView.mockClear();
   Element.prototype.scrollIntoView = scrollIntoView;
@@ -110,6 +112,17 @@ describe("NamesPageContent", () => {
     expect(status).not.toHaveClass("sr-only");
     expect(pressed()).toEqual([]);
     expect(control("Pusti redom")).not.toBeNull();
+  });
+
+  it("when the browser refuses to play, says so and does not blame the internet", async () => {
+    render(<NamesPageContent />);
+    const status = document.querySelector<HTMLElement>('[role="status"]')!;
+    FakeAudio.rejectPlayWith = new DOMException("not allowed", "NotAllowedError");
+    await act(async () => fireEvent.click(rows()[4]));
+    expect(status).toHaveTextContent("Preglednik nije pustio snimak. Dodirni ponovo.");
+    expect(status).not.toHaveTextContent(/internet/i);
+    expect(status).not.toHaveClass("sr-only");
+    expect(pressed()).toEqual([]);
   });
 
   it("does not shout: no uppercase", () => {
