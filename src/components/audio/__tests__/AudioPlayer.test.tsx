@@ -620,7 +620,8 @@ describe("AudioPlayer", () => {
   it("offers the three repeat modes as one choice with the current one checked", () => {
     settingsStateRef.current.repeatMode = "surah";
     render(<AudioPlayer />);
-    fireEvent.click(screen.getByRole("button", { name: "Više opcija zvuka" }));
+    // Repeat is on, so the button's name says so.
+    fireEvent.click(screen.getByRole("button", { name: "Više opcija zvuka, ponavljanje: sura" }));
     const repeat = within(screen.getByRole("group", { name: "Ponavljanje" }));
     expect(repeat.getByRole("radio", { name: "Isključeno" })).not.toBeChecked();
     expect(repeat.getByRole("radio", { name: "Sura" })).toBeChecked();
@@ -681,6 +682,34 @@ describe("AudioPlayer", () => {
     settingsStateRef.current.repeatMode = "off";
     render(<AudioPlayer />);
     expect(screen.queryByText(/Ponavljanje:/)).toBeNull();
+  });
+
+  // On a phone the words do not fit the bar (the column is about 107 px), so they are for
+  // wider screens and the options button carries the state: a mark, and its name.
+  it("keeps the words about repeat for wider screens", () => {
+    settingsStateRef.current.repeatMode = "surah";
+    render(<AudioPlayer />);
+    expect(screen.getByText(/Ponavljanje: sura/)).toHaveClass("max-md:hidden");
+  });
+
+  it("marks the options button and names the repeat mode when repeat is on", () => {
+    settingsStateRef.current.repeatMode = "ayah";
+    const { unmount } = render(<AudioPlayer />);
+    const ayah = screen.getByRole("button", { name: "Više opcija zvuka, ponavljanje: ajet" });
+    const mark = ayah.querySelector("[data-repeat-on]");
+    expect(mark).not.toBeNull();
+    expect(mark).toHaveAttribute("aria-hidden", "true");
+    unmount();
+    settingsStateRef.current.repeatMode = "surah";
+    render(<AudioPlayer />);
+    expect(screen.getByRole("button", { name: "Više opcija zvuka, ponavljanje: sura" })).toBeInTheDocument();
+  });
+
+  it("has no mark and the plain name when repeat is off", () => {
+    settingsStateRef.current.repeatMode = "off";
+    render(<AudioPlayer />);
+    const button = screen.getByRole("button", { name: "Više opcija zvuka" });
+    expect(button.querySelector("[data-repeat-on]")).toBeNull();
   });
 });
 

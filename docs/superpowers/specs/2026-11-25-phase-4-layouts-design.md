@@ -538,3 +538,19 @@ specified.
   be chosen, and a toggle that cannot be switched off said the wrong thing to a screen reader.
 - The learn bar's save button says the ayah ("Sacuvaj 2. ajet"), like the reader's; the countdown
   button's name carries the seconds it shows ("Nastavi na sljedeci ajet, 3s"), in both bars.
+
+### Three minors decided after the closing check (2026-12-10)
+
+The owner approved the wording of all three.
+
+- `/progress`: a filter that finds no surah shows one sentence in place of the list ("Nema sura
+  koje su zapocete, a nisu zavrsene.", "Jos nema zavrsenih sura.", "Sve sure su zapocete."), not
+  an empty list.
+- The surah list and the juz cards on `/surahs` count like `/progress` (D9): an ayah read or
+  heard (`ayahsDone`). A surah is finished when every ayah counts; the percent (`percentDone`) is
+  rounded down and is at least 1 once anything is done. Before, 285 of 286 heard ayahs rounded to
+  100 % and got the "Zavrseno" mark, and a surah read without sound had no mark. The screen
+  reader word after the percent is "predjeno" (it was "preslusano").
+- Player: on a phone the words "Ponavljanje: ajet" did not fit the bar. They show from the `md`
+  width up; on every width the options button carries a small mark and says the mode in its name
+  ("Vise opcija zvuka, ponavljanje: ajet") while repeat is on.

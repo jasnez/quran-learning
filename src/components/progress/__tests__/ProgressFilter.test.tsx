@@ -90,8 +90,40 @@ describe("progress filter", () => {
     expect(face("Završene")).toHaveClass(...SELECTED);
     expect(chip("Započete")).not.toBeChecked();
     expect(face("Započete")).not.toHaveClass("bg-accent-wash");
-    // Nothing is finished yet: the list is there and empty (as before this change).
-    expect(within(screen.getByRole("list", { name: "Sure" })).queryAllByRole("link")).toHaveLength(0);
+    // Nothing is finished yet: words stand where the list would be, not an empty list.
+    expect(screen.getByText("Još nema završenih sura.")).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Sure" })).toBeNull();
+  });
+
+  it("says so when nothing is started and unfinished", async () => {
+    const user = userEvent.setup();
+    useProgressStore.setState({ surahProgressMap: { 112: entry(112, [1, 2, 3, 4]) } });
+    renderPage();
+    await user.click(chip("Započete"));
+    expect(screen.getByText("Nema sura koje su započete, a nisu završene.")).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Sure" })).toBeNull();
+  });
+
+  it("says so when every surah is started", async () => {
+    const user = userEvent.setup();
+    useProgressStore.setState({
+      surahProgressMap: Object.fromEntries(allSurahs.map((s) => [s.surahNumber, entry(s.surahNumber, [1])])),
+    });
+    renderPage();
+    await user.click(chip("Nezapočete"));
+    expect(screen.getByText("Sve sure su započete.")).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Sure" })).toBeNull();
+  });
+
+  it("has no such words while the filter finds surahs", async () => {
+    const user = userEvent.setup();
+    useProgressStore.setState({ surahProgressMap: { 1: entry(1, [1]) } });
+    renderPage();
+    for (const name of ["Sve", "Započete", "Nezapočete"]) {
+      await user.click(chip(name));
+      expect(rows().length).toBeGreaterThan(0);
+      expect(screen.queryByText(/Još nema završenih|Nema sura koje|Sve sure su započete/)).toBeNull();
+    }
   });
 
   it("filters by what was read or heard, together", async () => {

@@ -4,16 +4,19 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import type { SurahSummary } from "@/types/quran";
 import { AYAH_FORMS, formatCount } from "@/lib/format";
+import { ayahsDoneCount, percentDone } from "@/lib/progress/ayahsDone";
 import { commonSurahName } from "@/lib/quran/surahNames";
 import { useProgressStore } from "@/store/progressStore";
 
 export function SurahListItem({ surah }: { surah: SurahSummary }) {
   const progress = useProgressStore((s) => s.surahProgressMap[surah.surahNumber]);
   const totalAyahs = surah.ayahCount;
-  const percent =
-    totalAyahs > 0 && progress ? Math.round((progress.ayahsListened.size / totalAyahs) * 100) : 0;
-  const isCompleted = percent >= 100;
-  const isInProgress = percent >= 1 && percent < 100;
+  // The same rule as on the progress page: an ayah counts when it was read or heard, and the
+  // surah is finished when every ayah counts.
+  const done = Math.min(ayahsDoneCount(progress), totalAyahs);
+  const isCompleted = totalAyahs > 0 && done >= totalAyahs;
+  const isInProgress = done > 0 && !isCompleted;
+  const percent = percentDone(done, totalAyahs);
   const commonName = commonSurahName(surah);
 
   return (
@@ -48,7 +51,7 @@ export function SurahListItem({ surah }: { surah: SurahSummary }) {
           {isInProgress && (
             <span className="text-xs tabular-nums text-ink-muted">
               {percent}%
-              <span className="sr-only"> preslušano</span>
+              <span className="sr-only"> pređeno</span>
             </span>
           )}
           <span

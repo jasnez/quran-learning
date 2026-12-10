@@ -19,3 +19,13 @@ export function ayahsDone(progress: AyahSets): Set<number> {
 export function ayahsDoneCount(progress: AyahSets): number {
   return ayahsDone(progress).size;
 }
+
+/**
+ * The percent shown next to a surah or a juz. Rounded down, so it is 100 only when every ayah is
+ * done (285 of 286 is 99), and at least 1 once anything is done.
+ */
+export function percentDone(done: number, total: number): number {
+  if (total <= 0 || done <= 0) return 0;
+  if (done >= total) return 100;
+  return Math.max(1, Math.floor((done / total) * 100));
+}

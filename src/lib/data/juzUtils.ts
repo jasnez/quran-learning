@@ -5,6 +5,7 @@
 
 import juzData from "@/data/juz.json";
 import type { JuzInfo, SurahSummary } from "@/types/quran";
+import { ayahsDone, percentDone, type AyahSets } from "@/lib/progress/ayahsDone";
 
 type JuzRaw = { juz: number; name: string; nameArabic: string; start: string; end: string };
 
@@ -66,22 +67,25 @@ export function getSurahsInJuz(juzNumber: number, allSurahs: SurahSummary[]): Su
   return allSurahs.filter((s) => set.has(s.surahNumber));
 }
 
-/** Progress for a juz: total ayahs in juz and how many listened (if getSurahProgress provided). */
-export type JuzProgressResult = { totalAyahs: number; listened: number; percent: number };
+/** Progress for a juz: total ayahs in juz and how many are done (if getSurahProgress provided). */
+export type JuzProgressResult = { totalAyahs: number; done: number; percent: number };
 
-export type GetSurahProgress = (surahNumber: number) => { ayahsListened: Set<number> } | undefined;
+export type GetSurahProgress = (surahNumber: number) => AyahSets;
 
-/** Returns total ayahs in juz and, if getSurahProgress is provided, listened count and percent. */
+/**
+ * Returns total ayahs in juz and, if getSurahProgress is provided, the done count and percent.
+ * Done is the rule of the progress page: an ayah read or heard.
+ */
 export function getJuzProgress(
   juzNumber: number,
   getSurahProgress?: GetSurahProgress,
   allSurahs?: SurahSummary[]
 ): JuzProgressResult {
   const juz = getJuzByNumber(juzNumber);
-  if (!juz) return { totalAyahs: 0, listened: 0, percent: 0 };
+  if (!juz) return { totalAyahs: 0, done: 0, percent: 0 };
 
   let totalAyahs = 0;
-  let listened = 0;
+  let done = 0;
 
   for (const surahNum of juz.surahsIncluded) {
     const isStartSurah = surahNum === juz.startSurah;
@@ -92,15 +96,11 @@ export function getJuzProgress(
     totalAyahs += count;
 
     if (getSurahProgress) {
-      const progress = getSurahProgress(surahNum);
-      if (progress) {
-        for (let a = startAyah; a <= endAyah; a++) {
-          if (progress.ayahsListened.has(a)) listened++;
-        }
+      for (const a of ayahsDone(getSurahProgress(surahNum))) {
+        if (a >= startAyah && a <= endAyah) done++;
       }
     }
   }
 
-  const percent = totalAyahs > 0 ? Math.round((listened / totalAyahs) * 100) : 0;
-  return { totalAyahs, listened, percent };
+  return { totalAyahs, done, percent: percentDone(done, totalAyahs) };
 }

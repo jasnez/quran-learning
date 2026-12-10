@@ -72,7 +72,8 @@ describe("SurahListItem", () => {
       timeSpentMs: 0,
     });
     const { container } = render(<SurahListItem surah={mockSurah} />);
-    expect(screen.getByText("43%")).toBeInTheDocument();
+    // 3 of 7 is 42.9 %: rounded down.
+    expect(screen.getByText("42%")).toBeInTheDocument();
     const bar = container.querySelector(".bg-accent");
     expect(bar).toBeInTheDocument();
     expect(screen.queryByLabelText(/završeno/i)).not.toBeInTheDocument();
@@ -109,9 +110,59 @@ describe("SurahListItem", () => {
       timeSpentMs: 0,
     });
     const { container } = render(<SurahListItem surah={mockSurah} />);
-    expect(screen.getByText("43%")).toBeInTheDocument();
-    expect(screen.getByText("preslušano", { exact: false })).toHaveClass("sr-only");
+    expect(screen.getByText("42%")).toBeInTheDocument();
+    // Reading counts too, so the word is not "preslušano".
+    expect(screen.getByText("pređeno", { exact: false })).toHaveClass("sr-only");
     expect(container.querySelector("[aria-label]")).toBeNull();
+  });
+});
+
+// The same rule as on the progress page (ayahsDone): an ayah counts when it was read or heard,
+// and a surah is finished when every ayah counts.
+describe("SurahListItem: what counts as done", () => {
+  const progress = (listened: number[], read: number[], totalAyahs = 7) => ({
+    surahNumber: 1,
+    totalAyahs,
+    ayahsListened: new Set(listened),
+    ayahsRead: new Set(read),
+    completionPercent: 0,
+    lastAccessedAt: "",
+    timeSpentMs: 0,
+  });
+  const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+
+  it("marks a surah read to the end without sound as finished", () => {
+    mockGetSurahProgress.mockReturnValue(progress([], upTo(7)));
+    render(<SurahListItem surah={mockSurah} />);
+    expect(screen.getByText("Završeno")).toBeInTheDocument();
+    expect(screen.queryByText(/%/)).toBeNull();
+  });
+
+  it("counts read and heard ayahs together, each once", () => {
+    mockGetSurahProgress.mockReturnValue(progress([1, 2], [2, 3]));
+    render(<SurahListItem surah={mockSurah} />);
+    expect(screen.getByText("42%")).toBeInTheDocument();
+  });
+
+  it("does not call 285 of 286 ayahs finished", () => {
+    mockGetSurahProgress.mockReturnValue(progress(upTo(285), [], 286));
+    render(<SurahListItem surah={{ ...mockSurah, ayahCount: 286 }} />);
+    expect(screen.getByText("99%")).toBeInTheDocument();
+    expect(screen.queryByText("Završeno")).toBeNull();
+  });
+
+  it("shows a started surah with at least 1 %", () => {
+    mockGetSurahProgress.mockReturnValue(progress([1], [], 286));
+    render(<SurahListItem surah={{ ...mockSurah, ayahCount: 286 }} />);
+    expect(screen.getByText("1%")).toBeInTheDocument();
+  });
+
+  it("works with progress stored before reading was tracked", () => {
+    const old = progress([1, 2, 3], []) as Partial<ReturnType<typeof progress>>;
+    delete old.ayahsRead;
+    mockGetSurahProgress.mockReturnValue(old);
+    render(<SurahListItem surah={mockSurah} />);
+    expect(screen.getByText("42%")).toBeInTheDocument();
   });
 });
 
@@ -137,7 +188,32 @@ describe("JuzListCard", () => {
     });
     const { container } = render(<JuzListCard juz={getAllJuz()[0]} allSurahs={[mockSurah]} />);
     expect(screen.getByText(/^\d+%$/)).toBeInTheDocument();
-    expect(screen.getByText("preslušano", { exact: false })).toHaveClass("sr-only");
+    // Reading counts too, so the word is not "preslušano".
+    expect(screen.getByText("pređeno", { exact: false })).toHaveClass("sr-only");
     expect(container.querySelector("[aria-label]")).toBeNull();
+  });
+
+  it("counts ayahs that were read without sound", () => {
+    mockGetSurahProgress.mockImplementation((n: number) =>
+      n === 1
+        ? {
+            surahNumber: 1,
+            totalAyahs: 7,
+            ayahsListened: new Set([]),
+            ayahsRead: new Set([1, 2, 3, 4, 5, 6, 7]),
+            completionPercent: 0,
+            lastAccessedAt: "",
+            timeSpentMs: 0,
+          }
+        : undefined,
+    );
+    // Juz 1: El-Fatiha (7) and El-Bekare 1-141; 7 of 148 is 4.7 %, rounded down.
+    render(
+      <JuzListCard
+        juz={getAllJuz()[0]}
+        allSurahs={[mockSurah, { ...mockSurah, id: "2", surahNumber: 2, ayahCount: 286 }]}
+      />,
+    );
+    expect(screen.getByText("4%")).toBeInTheDocument();
   });
 });

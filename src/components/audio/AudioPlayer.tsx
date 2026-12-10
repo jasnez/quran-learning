@@ -420,8 +420,11 @@ export function AudioPlayer() {
               <span className="md:hidden">{ayahLabel} · </span>
               {formatTime(currentTime)} / {formatTime(duration)}
               <span className="max-md:hidden"> · Mishary Alafasy</span>
-              {/* Repeat has no button in the bar, so the bar says when it is on. */}
-              {repeatMode !== "off" && ` · Ponavljanje: ${repeatStateWord(repeatMode)}`}
+              {/* Repeat has no button in the bar, so the bar says when it is on. On a phone the
+                  words do not fit this column; there the options button carries the mark. */}
+              {repeatMode !== "off" && (
+                <span className="max-md:hidden"> · Ponavljanje: {repeatStateWord(repeatMode)}</span>
+              )}
             </span>
           </div>
 
@@ -560,10 +563,20 @@ function MoreMenu({ isOpen, onToggle, onClose, repeatMode, autoPlayNext, onRepea
         onClick={onToggle}
         aria-expanded={isOpen}
         aria-controls={isOpen ? panelId : undefined}
-        aria-label="Više opcija zvuka"
-        className={CONTROL_BUTTON}
+        aria-label={
+          repeatMode === "off" ? "Više opcija zvuka" : `Više opcija zvuka, ponavljanje: ${repeatStateWord(repeatMode)}`
+        }
+        className={`${CONTROL_BUTTON} relative`}
       >
         <MoreVertical className="h-5 w-5" strokeWidth={1.75} aria-hidden />
+        {/* Repeat is set in these options; the mark says it is on, on every width. */}
+        {repeatMode !== "off" && (
+          <span
+            data-repeat-on
+            aria-hidden="true"
+            className="absolute right-2 top-2 h-2 w-2 rounded-full bg-accent-text"
+          />
+        )}
       </button>
       {isOpen && (
         <div

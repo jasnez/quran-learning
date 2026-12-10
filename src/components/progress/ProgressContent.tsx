@@ -23,6 +23,13 @@ const FILTERS: readonly { value: FilterKind; label: string }[] = [
   { value: "nepocete", label: "Nezapočete" },
 ];
 
+/** What stands in place of the list when a filter finds no surah. "Sve" always finds them. */
+const EMPTY_FILTER: Partial<Record<FilterKind, string>> = {
+  zapocete: "Nema sura koje su započete, a nisu završene.",
+  zavrsene: "Još nema završenih sura.",
+  nepocete: "Sve sure su započete.",
+};
+
 const H2 = "text-xl font-bold leading-tight text-ink";
 
 type ProgressContentProps = {
@@ -81,6 +88,8 @@ export function ProgressContent({ surahs, lessonSlugs }: ProgressContentProps) {
     }
     return [...list].sort((a, b) => a.surah.surahNumber - b.surah.surahNumber);
   }, [all, filter, sort]);
+
+  const emptyText = rows.length === 0 ? EMPTY_FILTER[filter] : undefined;
 
   const hasAnyProgress = startedCount > 0 || totalTimeMs > 0;
 
@@ -141,32 +150,38 @@ export function ProgressContent({ surahs, lessonSlugs }: ProgressContentProps) {
             </div>
           </div>
 
-          <ul aria-labelledby="progress-surahs-heading" className="mt-3 border-b border-line">
-            {rows.map(({ surah, done, total }) => (
-              <li key={surah.id}>
-                <Link
-                  href={`/surah/${surah.surahNumber}`}
-                  className="flex min-h-14 items-center gap-3 border-t border-line py-2 transition-colors duration-press ease-standard hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
-                >
-                  <span className="w-7 shrink-0 text-[0.8125rem] tabular-nums text-ink-muted" aria-hidden="true">
-                    {surah.surahNumber}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold text-ink">{surah.nameLatin}</span>{" "}
-                    <span className="block text-sm tabular-nums text-ink-muted">
-                      {formatNumber(done)} od {formatNumber(total)} ajeta
+          {emptyText ? (
+            <p data-progress-empty className="mt-3 border-y border-line py-4 text-[0.9375rem] text-ink-muted">
+              {emptyText}
+            </p>
+          ) : (
+            <ul aria-labelledby="progress-surahs-heading" className="mt-3 border-b border-line">
+              {rows.map(({ surah, done, total }) => (
+                <li key={surah.id}>
+                  <Link
+                    href={`/surah/${surah.surahNumber}`}
+                    className="flex min-h-14 items-center gap-3 border-t border-line py-2 transition-colors duration-press ease-standard hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
+                  >
+                    <span className="w-7 shrink-0 text-[0.8125rem] tabular-nums text-ink-muted" aria-hidden="true">
+                      {surah.surahNumber}
                     </span>
-                  </span>{" "}
-                  {total > 0 && done >= total && (
-                    <span data-surah-done className="flex shrink-0 items-center gap-1 text-sm font-semibold text-success-text">
-                      <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-                      <span>Završeno</span>
-                    </span>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold text-ink">{surah.nameLatin}</span>{" "}
+                      <span className="block text-sm tabular-nums text-ink-muted">
+                        {formatNumber(done)} od {formatNumber(total)} ajeta
+                      </span>
+                    </span>{" "}
+                    {total > 0 && done >= total && (
+                      <span data-surah-done className="flex shrink-0 items-center gap-1 text-sm font-semibold text-success-text">
+                        <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+                        <span>Završeno</span>
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
 

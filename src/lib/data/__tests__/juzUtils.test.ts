@@ -115,11 +115,11 @@ describe("juzUtils", () => {
     it("returns totalAyahs for juz 1 (7 + 141 = 148) when allSurahs provided", () => {
       const r = getJuzProgress(1, undefined, allSurahs);
       expect(r.totalAyahs).toBe(148);
-      expect(r.listened).toBe(0);
+      expect(r.done).toBe(0);
       expect(r.percent).toBe(0);
     });
 
-    it("returns listened and percent when getSurahProgress provided", () => {
+    it("returns the done ayahs and the percent when getSurahProgress provided", () => {
       const getSurahProgress = (surahNumber: number) => {
         if (surahNumber === 1) return { ayahsListened: new Set([1, 2, 3]) };
         if (surahNumber === 2) return { ayahsListened: new Set([1, 2]) };
@@ -127,13 +127,51 @@ describe("juzUtils", () => {
       };
       const r = getJuzProgress(1, getSurahProgress, allSurahs);
       expect(r.totalAyahs).toBe(148);
-      expect(r.listened).toBe(5);
+      expect(r.done).toBe(5);
       expect(r.percent).toBe(3);
+    });
+
+    // The same rule as on the progress page: an ayah counts when it was read or heard.
+    it("counts read and heard ayahs together, each once", () => {
+      const r = getJuzProgress(
+        1,
+        (n) => (n === 1 ? { ayahsListened: new Set([1, 2]), ayahsRead: new Set([2, 3]) } : undefined),
+        allSurahs,
+      );
+      expect(r.done).toBe(3);
+    });
+
+    it("counts only the ayahs that lie in the juz", () => {
+      // Juz 1 ends at 2:141.
+      const r = getJuzProgress(1, (n) => (n === 2 ? { ayahsRead: new Set([141, 142, 200]) } : undefined), allSurahs);
+      expect(r.done).toBe(1);
+    });
+
+    it("is 100 % only when every ayah is done: 147 of 148 is 99 %", () => {
+      const upTo = (n: number) => new Set(Array.from({ length: n }, (_, i) => i + 1));
+      const almost = getJuzProgress(
+        1,
+        (n) => (n === 1 ? { ayahsListened: upTo(7) } : n === 2 ? { ayahsListened: upTo(140) } : undefined),
+        allSurahs,
+      );
+      expect(almost.done).toBe(147);
+      expect(almost.percent).toBe(99);
+      const whole = getJuzProgress(
+        1,
+        (n) => (n === 1 ? { ayahsRead: upTo(7) } : n === 2 ? { ayahsListened: upTo(141) } : undefined),
+        allSurahs,
+      );
+      expect(whole.percent).toBe(100);
+    });
+
+    it("shows a started juz with at least 1 %", () => {
+      const r = getJuzProgress(1, (n) => (n === 1 ? { ayahsRead: new Set([1]) } : undefined), allSurahs);
+      expect(r.percent).toBe(1);
     });
 
     it("returns zeros for invalid juz", () => {
       const r = getJuzProgress(0, undefined, allSurahs);
-      expect(r).toEqual({ totalAyahs: 0, listened: 0, percent: 0 });
+      expect(r).toEqual({ totalAyahs: 0, done: 0, percent: 0 });
     });
   });
 });
