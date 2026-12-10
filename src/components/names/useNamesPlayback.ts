@@ -3,16 +3,23 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { getNamesAudioUrl } from "@/lib/names/audio";
 
+/**
+ * Why the last recording did not sound: "refused" when the browser would not start it
+ * (play() rejected with NotAllowedError, e.g. an autoplay policy), "load" for anything else
+ * (the file did not load or cannot be played). Only "load" may point at the network.
+ */
+export type NamesPlaybackError = "load" | "refused";
+
 type PlaybackState = {
   /** Number (1 to total) of the name that sounds, or null. */
   playingIndex: number | null;
   /** True while the names play one after another. */
   sequence: boolean;
-  /** The last recording did not load or could not be played. */
-  error: boolean;
+  /** Why the last recording did not sound, or null. */
+  error: NamesPlaybackError | null;
 };
 
-const IDLE: PlaybackState = { playingIndex: null, sequence: false, error: false };
+const IDLE: PlaybackState = { playingIndex: null, sequence: false, error: null };
 const getIdle = () => IDLE;
 
 /**
@@ -32,10 +39,11 @@ function createNamesPlayer(total: number) {
     for (const listener of listeners) listener();
   };
 
-  const fail = () => {
+  const fail = (error: NamesPlaybackError) => {
     audio?.pause();
-    apply({ playingIndex: null, sequence: false, error: true });
+    apply({ playingIndex: null, sequence: false, error });
   };
+  const onError = () => fail("load");
 
   const onEnded = () => {
     const { playingIndex, sequence } = state;
@@ -48,14 +56,16 @@ function createNamesPlayer(total: number) {
       audio = new Audio();
       audio.preload = "none";
       audio.addEventListener("ended", onEnded);
-      audio.addEventListener("error", fail);
+      audio.addEventListener("error", onError);
     }
     audio.src = getNamesAudioUrl(index);
-    apply({ playingIndex: index, sequence, error: false });
+    apply({ playingIndex: index, sequence, error: null });
     audio.play()?.catch((reason: unknown) => {
+      // A DOMException; read its name without relying on it being an Error in every engine.
+      const name = typeof reason === "object" && reason !== null ? (reason as { name?: unknown }).name : undefined;
       // Choosing another name interrupts the pending play(): that is not a failure.
-      if (reason instanceof Error && reason.name === "AbortError") return;
-      if (state.playingIndex === index) fail();
+      if (name === "AbortError") return;
+      if (state.playingIndex === index) fail(name === "NotAllowedError" ? "refused" : "load");
     });
   }
 
@@ -83,7 +93,7 @@ function createNamesPlayer(total: number) {
       if (!audio) return;
       audio.pause();
       audio.removeEventListener("ended", onEnded);
-      audio.removeEventListener("error", fail);
+      audio.removeEventListener("error", onError);
       audio = null;
       state = IDLE;
     },

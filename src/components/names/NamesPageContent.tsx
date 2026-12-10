@@ -6,7 +6,13 @@ import { preferredScrollBehavior } from "@/lib/scrollBehavior";
 import { Button } from "@/components/ui";
 import { PlayIcon, StopIcon } from "@/components/ui/icons";
 import { NameRow } from "./NameRow";
-import { useNamesPlayback } from "./useNamesPlayback";
+import { useNamesPlayback, type NamesPlaybackError } from "./useNamesPlayback";
+
+/** A refused play is not a network problem: only a load failure points at the internet. */
+const ERROR_TEXT: Record<NamesPlaybackError, string> = {
+  load: "Snimak se nije učitao. Provjeri internet i pokušaj ponovo.",
+  refused: "Preglednik nije pustio snimak. Dodirni ponovo.",
+};
 
 /**
  * The 99 names as a list (Phase 4, D10): a tap on a row plays that name; "Pusti redom" plays
@@ -38,7 +44,7 @@ export function NamesPageContent() {
         )}
         {/* In the DOM from the start: a region mounted together with its text is often not announced. */}
         <p role="status" className={error ? "text-sm text-warning-text" : "sr-only"}>
-          {error ? "Snimak se nije učitao. Provjeri internet i pokušaj ponovo." : null}
+          {error ? ERROR_TEXT[error] : null}
         </p>
       </div>
       <ul ref={listRef} aria-label="Allahova lijepa imena" className="mt-4 border-b border-line">
